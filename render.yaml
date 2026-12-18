@@ -18,9 +18,9 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        sync: false
+        value: https://lhgames.onrender.com
       - key: SUPABASE_URL
-        sync: false
+        value: https://uryfrpjtxkdymxuqjkrb.supabase.co
       - key: OWNER_EMAIL
         sync: false
       - key: IGDB_CLIENT_ID
@@ -28,12 +28,12 @@ services:
       - key: IGDB_CLIENT_SECRET
         sync: false
       - key: AI_MODEL
-        sync: false
+        value: gemini/gemini-3.5-flash-lite
       - key: AI_API_KEY
         sync: false
 
   - type: web
-    name: lhgames-web
+    name: lhgames
     runtime: static
     rootDir: web
     buildCommand: npm ci && npm run build
@@ -47,8 +47,9 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_API_URL
-        sync: false
+        value: https://lhgames-api.onrender.com
       - key: VITE_SUPABASE_URL
-        sync: false
+        value: https://uryfrpjtxkdymxuqjkrb.supabase.co
+      # Chave pública: vai no navegador de qualquer forma.
       - key: VITE_SUPABASE_ANON_KEY
-        sync: false
+        value: sb_publishable_0mnEhrT1yYnVEP4_-cFXfA_owb1MqmD

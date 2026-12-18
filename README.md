@@ -68,10 +68,10 @@ provedor vai em `AI_API_KEY`. Sem isso, o "o que jogo hoje" continua funcionando
 
 1. Suba o repositório para o GitHub e, no Render, crie um **Blueprint** apontando para ele.
    O `render.yaml` define a API e o front.
-2. Preencha as variáveis pedidas. `VITE_API_URL` é o endereço da API e `CORS_ORIGINS` o do
-   front, ambos sem barra no final.
-3. Confira os endereços gerados. Se forem diferentes dos que você informou, corrija as
-   variáveis e publique de novo; as do front só valem após um novo build.
+2. Preencha os segredos pedidos: `DATABASE_URL`, `OWNER_EMAIL`, `IGDB_CLIENT_ID`,
+   `IGDB_CLIENT_SECRET` e `AI_API_KEY`. O que é público já está no `render.yaml`.
+3. Confira os endereços gerados. Se forem diferentes de `lhgames.onrender.com` e
+   `lhgames-api.onrender.com`, corrija `CORS_ORIGINS` e `VITE_API_URL` no `render.yaml`.
 
 As migrations rodam sempre que a API inicia. No plano gratuito ela dorme após 15 minutos sem
 uso, e o primeiro acesso depois disso demora cerca de um minuto.

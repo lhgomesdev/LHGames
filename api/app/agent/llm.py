@@ -4,6 +4,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from functools import cache
+from threading import Thread
 from types import ModuleType
 from typing import Any, Literal
 
@@ -37,6 +38,12 @@ class Completion:
     tool_calls: list[ToolCall]
     # Volta intacta ao histórico: alguns provedores exigem campos próprios (ex.: raciocínio).
     message: Message = field(default_factory=dict)
+
+
+def warm_up() -> None:
+    """Carrega o LiteLLM em segundo plano, para a primeira mensagem não pagar por isso."""
+    if get_settings().ai_enabled:
+        Thread(target=_litellm, daemon=True).start()
 
 
 def ensure_configured() -> None:

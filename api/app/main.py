@@ -39,4 +39,5 @@ def health() -> dict:
         "status": "ok",
         "ai": settings.ai_enabled,
         "catalog": "igdb" if settings.igdb_enabled else "sample",
+        "steam": settings.steam_enabled,
     }

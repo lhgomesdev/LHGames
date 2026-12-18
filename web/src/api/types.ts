@@ -110,6 +110,24 @@ export interface PlayNextRequest {
   exclude_ids: string[]
 }
 
+/** Como a sugestão foi escolhida. Os candidatos vêm da maior para a menor pontuação. */
+export interface RecommendationTrace {
+  model: string | null // null quando a IA está desligada
+  duration_ms: number
+  input_tokens: number
+  output_tokens: number
+  // Por que a escolha saiu por regras; null quando a IA escolheu
+  fallback: 'not_configured' | 'unavailable' | 'invalid_reply' | null
+  reply: string | null // resposta crua da IA, cortada se for longa
+  candidates: {
+    game_id: string
+    title: string
+    score: number
+    chosen: boolean
+    factors: { kind: string; label: string; points: number }[]
+  }[]
+}
+
 export interface Recommendation {
   id: string
   game: Game
@@ -117,12 +135,32 @@ export interface Recommendation {
   source: 'ai' | 'rules' // 'rules' = IA desligada ou indisponível
   based_on: { games: Pick<Game, 'id' | 'title'>[]; memories: Pick<Memory, 'id' | 'content'>[] }
   accepted: boolean | null
+  trace: RecommendationTrace | null // null nas antigas
+}
+
+export interface SteamGame {
+  steam_app_id: number
+  title: string
+  cover_url: string | null
+  hours_played: number
+  last_played_at: string | null
+  igdb_id: number | null // null quando a IGDB não conhece o jogo (pode ser um programa)
+  hours_to_beat: number | null
+  suggested_status: GameStatus
+  // Já está na biblioteca: importar só vincula e atualiza as horas, nunca o status
+  library_game: Pick<Game, 'id' | 'status' | 'hours_played'> | null
+}
+
+export interface SteamImportResult {
+  added: number
+  updated: number
 }
 
 export interface Health {
   status: 'ok'
   ai: boolean
   catalog: 'igdb' | 'sample'
+  steam: boolean // importação da Steam configurada
 }
 
 // Rotas (todas em /api; Authorization: Bearer <token do Supabase>, exceto /health).
@@ -136,6 +174,8 @@ export interface Health {
 // PATCH  /games/{id}       GameUpdate -> Game
 // DELETE /games/{id}                  -> 204
 // GET    /catalog/search?q=           -> CatalogGame[] (502 se a IGDB falhar)
+// GET    /steam/games                 -> SteamGame[] (503 sem chave, 502 se a Steam falhar ou o perfil for privado)
+// POST   /steam/import {games: {steam_app_id, status}[]} -> SteamImportResult
 // GET    /memories                    -> Memory[]
 // POST   /memories         {content}  -> 201 Memory
 // PATCH  /memories/{id}    {content}  -> Memory

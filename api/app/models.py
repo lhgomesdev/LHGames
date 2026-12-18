@@ -39,10 +39,15 @@ class ProposalStatus(StrEnum):
 
 class Game(Base):
     __tablename__ = "games"
-    __table_args__ = (UniqueConstraint("igdb_id", "platform", name="uq_games_igdb_platform"),)
+    __table_args__ = (
+        UniqueConstraint("igdb_id", "platform", name="uq_games_igdb_platform"),
+        UniqueConstraint("steam_app_id", name="uq_games_steam_app_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     igdb_id: Mapped[int | None]
+    # Preenchido só pela importação da Steam, para sincronizar as horas depois.
+    steam_app_id: Mapped[int | None]
     title: Mapped[str] = mapped_column(String(300), index=True)
     cover_url: Mapped[str | None] = mapped_column(Text)
     backdrop_url: Mapped[str | None] = mapped_column(Text)
@@ -117,4 +122,6 @@ class Recommendation(Base):
     source: Mapped[str] = mapped_column(String(10))
     based_on: Mapped[dict[str, list[str]]] = mapped_column(Json, default=dict)
     accepted: Mapped[bool | None]
+    # Candidatos, pontuação e resposta da IA, para o modo dev.
+    trace: Mapped[dict[str, Any] | None] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)

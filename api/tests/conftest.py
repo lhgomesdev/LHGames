@@ -8,6 +8,8 @@ os.environ.update(
     OWNER_EMAIL="",
     IGDB_CLIENT_ID="",
     IGDB_CLIENT_SECRET="",
+    STEAM_API_KEY="",
+    STEAM_ID="",
     AI_MODEL="",
     AI_API_KEY="",
 )

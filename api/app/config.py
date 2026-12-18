@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     igdb_client_id: str = ""
     igdb_client_secret: str = ""
 
+    # Importação da Steam. steam_id é o número de 17 dígitos do perfil.
+    steam_api_key: str = ""
+    steam_id: str = ""
+
     # Qualquer modelo do LiteLLM com suporte a tools, ex.: "gemini/gemini-3.5-flash-lite".
     ai_model: str = ""
     ai_api_key: str = ""
@@ -31,6 +35,10 @@ class Settings(BaseSettings):
     @property
     def igdb_enabled(self) -> bool:
         return bool(self.igdb_client_id and self.igdb_client_secret)
+
+    @property
+    def steam_enabled(self) -> bool:
+        return bool(self.steam_api_key and self.steam_id)
 
     @property
     def ai_enabled(self) -> bool:

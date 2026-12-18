@@ -4,6 +4,7 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
+from app.catalog import igdb as igdb_module
 from app.catalog import sample, service
 from app.catalog.igdb import IgdbClient
 from app.models import CatalogCache, now
@@ -28,6 +29,7 @@ class FakeIgdb:
     def __init__(self):
         self.games = [HADES, BARE]
         self.times = [{"id": 1, "game_id": 113112, "hastily": 80000, "normally": 172800}]
+        self.external = [{"id": 1, "uid": "1145360", "game": HADES}]
         self.revoked_tokens: set[str] = set()
         self.expires_in = 5000
         self.failure: int | Exception | None = None
@@ -55,7 +57,12 @@ class FakeIgdb:
             return httpx.Response(401)
         endpoint = request.url.path.removeprefix("/v4/")
         self.queries.append((endpoint, request.content.decode()))
-        return httpx.Response(200, json=self.games if endpoint == "games" else self.times)
+        rows = {
+            "games": self.games,
+            "game_time_to_beats": self.times,
+            "external_games": self.external,
+        }
+        return httpx.Response(200, json=rows[endpoint])
 
 
 @pytest.fixture
@@ -63,6 +70,7 @@ def igdb(monkeypatch):
     fake = FakeIgdb()
     client = IgdbClient("id", "segredo", transport=httpx.MockTransport(fake))
     monkeypatch.setattr(service, "igdb_client", lambda: client)
+    monkeypatch.setattr(igdb_module, "BATCH_PAUSE", 0)
     return fake
 
 
@@ -179,6 +187,65 @@ def test_igdb_failure_is_502(client, igdb, failure):
 
     assert response.status_code == 502
     assert "catálogo" in response.json()["detail"]
+
+
+def test_steam_ids_map_to_complete_games(db, igdb):
+    games = service.get_by_steam_ids(db, [1145360, 999])
+
+    assert games == {1145360: service.get(db, 113112)}
+    endpoint, body = igdb.queries[0]
+    assert endpoint == "external_games"
+    assert "fields uid, game.name, game.summary," in body
+    assert 'where external_game_source = 1 & uid = ("1145360","999"); limit 500;' in body
+
+
+def test_steam_ids_are_cached_one_by_one(db, igdb):
+    service.get_by_steam_ids(db, [1145360])
+    igdb.queries.clear()
+
+    assert service.get_by_steam_ids(db, [1145360])[1145360].title == "Hades"
+    assert igdb.queries == []
+
+    service.get_by_steam_ids(db, [1145360, 999])
+    assert '"1145360"' not in igdb.queries[0][1]
+
+
+def test_expired_steam_cache_is_fetched_again(db, igdb):
+    service.get_by_steam_ids(db, [1145360])
+    db.query(CatalogCache).update({"expires_at": now() - timedelta(seconds=1)})
+
+    assert service.get_by_steam_ids(db, [1145360])
+    assert db.query(CatalogCache).one().expires_at > now()
+
+
+def test_steam_id_with_many_records_uses_the_best_known_game(db, igdb):
+    igdb.external = [
+        {"id": 1, "uid": "10", "game": {"id": 1, "name": "Edição obscura"}},
+        {"id": 2, "uid": "10", "game": {"id": 2, "name": "Jogo", "total_rating_count": 50}},
+        {"id": 3, "uid": "10", "game": 3},
+        {"id": 4, "uid": "11", "game": {"id": 2, "name": "Jogo", "total_rating_count": 50}},
+        {"id": 5, "uid": "12"},
+    ]
+
+    games = service.get_by_steam_ids(db, [10, 11, 12])
+
+    assert {steam_id: game.igdb_id for steam_id, game in games.items()} == {10: 2, 11: 2}
+
+
+def test_large_steam_library_is_split_in_batches(db, igdb):
+    service.get_by_steam_ids(db, list(range(1, 601)))
+
+    endpoints = [endpoint for endpoint, _ in igdb.queries]
+    assert endpoints == ["external_games"] * 3 + ["game_time_to_beats"]
+
+
+def test_steam_ids_without_credentials_or_with_failure(db, igdb, monkeypatch):
+    igdb.failure = 500
+    with pytest.raises(service.CatalogUnavailable):
+        service.get_by_steam_ids(db, [1145360])
+
+    monkeypatch.setattr(service, "igdb_client", lambda: None)
+    assert service.get_by_steam_ids(db, [1145360]) == {}
 
 
 def test_without_credentials_uses_sample(client, db):

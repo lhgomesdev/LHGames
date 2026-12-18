@@ -41,23 +41,30 @@ const shown = computed(() => recommendation.value?.game ?? props.featured)
 
 <style scoped>
 .hero {
+  --hero-height: min(86vh, 860px);
+  /* Altura livre para o conteúdo, descontados os espaços de cima e de baixo. */
+  --hero-space: calc(var(--hero-height) - var(--nav-height) - 136px);
+
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: min(86vh, 860px);
+  min-height: var(--hero-height);
   padding: calc(var(--nav-height) + 40px) var(--gutter) 96px;
   overflow: hidden;
 }
 
 .art {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  /* Altura própria: a imagem não estica quando o painel do modo dev aumenta o hero. */
+  height: var(--hero-height);
 }
 
 /* Escurece a esquerda, onde fica o texto, e funde a base com as fileiras. */
 .art::after {
   position: absolute;
-  inset: 0;
+  /* Sobra 1px para a imagem não vazar numa linha fina quando a altura é fracionária. */
+  inset: 0 -1px -1px 0;
   background:
     linear-gradient(transparent 55%, var(--bg) 96%),
     linear-gradient(
@@ -111,6 +118,8 @@ const shown = computed(() => recommendation.value?.game ?? props.featured)
 
 @media (max-width: 1023px) {
   .hero {
+    --hero-space: 0px;
+
     min-height: 0;
     padding-top: calc(var(--nav-height) + 150px);
     padding-bottom: 40px;

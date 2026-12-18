@@ -58,6 +58,15 @@ As variáveis da API ficam em `api/.env` (modelo em `api/.env.example`), e as do
 Registre um aplicativo no [console da Twitch](https://dev.twitch.tv/console/apps), do tipo
 confidencial, e preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
 
+### Steam (importação, opcional)
+
+1. Crie uma chave em <https://steamcommunity.com/dev/apikey> e coloque em `STEAM_API_KEY`.
+2. Coloque em `STEAM_ID` o seu SteamID64, o número de 17 dígitos em "Detalhes da conta".
+3. No perfil da Steam, em Editar perfil > Privacidade, deixe "Detalhes dos jogos" como público.
+
+O botão "Importar da Steam" aparece na Biblioteca e em Adicionar. Importar de novo só atualiza as
+horas: status, nota e anotações não mudam.
+
 ### Modelo de IA
 
 `AI_MODEL` aceita qualquer modelo do [LiteLLM](https://docs.litellm.ai/docs/providers) com
@@ -69,7 +78,7 @@ provedor vai em `AI_API_KEY`. Sem isso, o "o que jogo hoje" continua funcionando
 1. Suba o repositório para o GitHub e, no Render, crie um **Blueprint** apontando para ele.
    O `render.yaml` define a API e o front.
 2. Preencha os segredos pedidos: `DATABASE_URL`, `OWNER_EMAIL`, `IGDB_CLIENT_ID`,
-   `IGDB_CLIENT_SECRET` e `AI_API_KEY`. O que é público já está no `render.yaml`.
+   `IGDB_CLIENT_SECRET`, `AI_API_KEY` e, para importar da Steam, `STEAM_API_KEY` e `STEAM_ID`. O que é público já está no `render.yaml`.
 3. Confira os endereços gerados. Se forem diferentes de `lhgames.onrender.com` e
    `lhgames-api.onrender.com`, corrija `CORS_ORIGINS` e `VITE_API_URL` no `render.yaml`.
 
@@ -79,6 +88,31 @@ CNAME do subdomínio para `lhgames.onrender.com`, sem proxy se usar a Cloudflare
 As migrations rodam sempre que a API inicia. No plano gratuito ela dorme após 15 minutos sem
 uso, e o primeiro acesso depois disso demora cerca de um minuto.
 
+## Backup
+
+O plano gratuito do Supabase não faz backup, então o PC guarda uma cópia do banco em `backups/`,
+fora do Git. Ficam as 30 mais recentes.
+
+```powershell
+# Fazer agora, dentro de api/
+uv run python backup.py
+
+# Agendar todo dia às 12h, na raiz do projeto (-Remover cancela, -WhatIf só mostra)
+powershell -ExecutionPolicy Bypass -File scripts\agendar-backup.ps1
+```
+
+Se o PC estiver desligado no horário, o backup roda quando você entrar no Windows com internet.
+O resultado fica em `backups\backup.log`.
+
+Para restaurar, aponte `DATABASE_URL` para um banco novo e vazio e rode, dentro de `api/`:
+
+```powershell
+uv run alembic upgrade head
+uv run python restore.py ..\backups\lhgames-AAAA-MM-DD-HHMMSS.json.gz
+```
+
+O comando mostra o destino, pede confirmação e se recusa a mexer em um banco que já tem dados.
+
 ## Arquitetura
 
 ```
@@ -86,6 +120,7 @@ web/  Vue 3 + TypeScript
 api/  FastAPI
   app/library   jogos, status, horas e notas
   app/catalog   busca na IGDB, com cache no banco
+  app/steam     importação de jogos e horas da Steam
   app/memory    memórias sobre o seu gosto
   app/agent     chat, propostas e recomendação
 ```

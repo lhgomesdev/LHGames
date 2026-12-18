@@ -3,7 +3,7 @@ from datetime import timedelta
 from functools import lru_cache
 
 import httpx
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -42,6 +42,24 @@ def get(db: Session, igdb_id: int) -> CatalogGame | None:
     return games[0] if games else None
 
 
+def get_by_steam_ids(db: Session, steam_ids: list[int]) -> dict[int, CatalogGame]:
+    """Jogos da IGDB por id da Steam. Ids que ela não conhece ficam de fora."""
+    client = igdb_client()
+    if not client or not steam_ids:
+        return {}
+    keys = {f"steam:{steam_id}": steam_id for steam_id in steam_ids}
+    cached = db.scalars(
+        select(CatalogCache).where(CatalogCache.key.in_(keys), CatalogCache.expires_at > now())
+    )
+    found = {keys[entry.key]: CatalogGame.model_validate(entry.payload[0]) for entry in cached}
+    missing = [steam_id for steam_id in keys.values() if steam_id not in found]
+    if missing:
+        fetched = _fetch(lambda: client.get_by_steam_ids(missing))
+        _store(db, GAME_TTL, {f"steam:{steam_id}": [game] for steam_id, game in fetched.items()})
+        found |= fetched
+    return found
+
+
 @lru_cache
 def igdb_client() -> IgdbClient | None:
     """Única instância, para reaproveitar conexões e token. None = usar a lista de exemplo."""
@@ -57,21 +75,32 @@ def _cached(
     entry = db.get(CatalogCache, key)
     if entry and entry.expires_at > now():
         return [CatalogGame.model_validate(game) for game in entry.payload]
-    try:
-        games = fetch()
-    except (httpx.HTTPError, ValueError, KeyError) as error:
-        raise CatalogUnavailable from error
+    games = _fetch(fetch)
     if games:
-        _store(db, key, ttl, games)
+        _store(db, ttl, {key: games})
     return games
 
 
-def _store(db: Session, key: str, ttl: timedelta, games: list[CatalogGame]) -> None:
-    payload = [game.model_dump() for game in games]
+def _fetch[T](fetch: Callable[[], T]) -> T:
+    try:
+        return fetch()
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        raise CatalogUnavailable from error
+
+
+def _store(db: Session, ttl: timedelta, entries: dict[str, list[CatalogGame]]) -> None:
+    expires_at = now() + ttl
     try:
         with db.begin_nested():
             db.execute(delete(CatalogCache).where(CatalogCache.expires_at <= now()))
-            db.merge(CatalogCache(key=key, payload=payload, expires_at=now() + ttl))
+            db.add_all(
+                CatalogCache(
+                    key=key,
+                    payload=[game.model_dump() for game in games],
+                    expires_at=expires_at,
+                )
+                for key, games in entries.items()
+            )
     except IntegrityError:
         pass  # Outra requisição gravou a mesma chave primeiro.
     # Encerra já a transação: o agente ainda vai esperar a IA depois de consultar o catálogo.

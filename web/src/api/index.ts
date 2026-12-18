@@ -4,11 +4,14 @@ import type {
   ChatMessage,
   Game,
   GameCreate,
+  GameStatus,
   GameUpdate,
   Memory,
   PlayNextRequest,
   Proposal,
   Recommendation,
+  SteamGame,
+  SteamImportResult,
 } from './types'
 
 export const api = {
@@ -22,6 +25,11 @@ export const api = {
   catalog: {
     search: (q: string, signal: AbortSignal) =>
       request<CatalogGame[]>(`/catalog/search?q=${encodeURIComponent(q)}`, { signal }),
+  },
+  steam: {
+    games: () => request<SteamGame[]>('/steam/games'),
+    import: (games: { steam_app_id: number; status: GameStatus }[]) =>
+      request<SteamImportResult>('/steam/import', { method: 'POST', body: { games } }),
   },
   memories: {
     list: () => request<Memory[]>('/memories'),

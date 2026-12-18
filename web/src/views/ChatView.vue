@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Bug, Trash2 } from '@lucide/vue'
+import { Trash2 } from '@lucide/vue'
 import { nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import ChatComposer from '@/components/chat/ChatComposer.vue'
 import ChatMessageItem from '@/components/chat/ChatMessageItem.vue'
+import DevModeToggle from '@/components/dev/DevModeToggle.vue'
 import ConfirmButton from '@/components/ui/ConfirmButton.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useChat } from '@/composables/useChat'
-import { useDevMode } from '@/composables/useDevMode'
 import { useLibrary } from '@/composables/useLibrary'
 import { useServer } from '@/composables/useServer'
 
@@ -20,7 +20,6 @@ const SUGGESTIONS = [
 const { messages, state, error, sending, load, send, clear } = useChat()
 const { ensureLoaded } = useLibrary()
 const { health } = useServer()
-const { devMode } = useDevMode()
 
 const end = useTemplateRef('end')
 
@@ -42,15 +41,7 @@ onMounted(() => {
     <header>
       <h1 class="page-title">Chat</h1>
       <div class="actions">
-        <button
-          type="button"
-          class="btn btn--quiet dev"
-          :aria-pressed="devMode"
-          title="Mostra as ferramentas que a IA usou em cada resposta"
-          @click="devMode = !devMode"
-        >
-          <Bug aria-hidden="true" /> Modo dev
-        </button>
+        <DevModeToggle />
         <ConfirmButton
           v-if="messages.length && !sending"
           question="Apagar a conversa?"
@@ -136,10 +127,6 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-}
-
-.dev[aria-pressed='true'] {
-  color: var(--accent);
 }
 
 .log {

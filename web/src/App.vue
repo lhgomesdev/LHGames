@@ -5,11 +5,13 @@ import AddGameModal from '@/components/add/AddGameModal.vue'
 import GameDetailsModal from '@/components/game/GameDetailsModal.vue'
 import AppNav from '@/components/layout/AppNav.vue'
 import ServerStatus from '@/components/layout/ServerStatus.vue'
+import SteamImportModal from '@/components/steam/SteamImportModal.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useAuth } from '@/composables/useAuth'
 import { useGameModal } from '@/composables/useGameModal'
 import { useServer } from '@/composables/useServer'
+import { useSteamImport } from '@/composables/useSteamImport'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,10 +19,14 @@ const { isDown } = useServer()
 const { session } = useAuth()
 const { openGameId } = useGameModal()
 const { isOpen: isAddOpen } = useAddGame()
+const { isOpen: isSteamOpen } = useSteamImport()
 
 const isApp = computed(() => Boolean(route.name) && route.name !== 'login')
 const isDialogOpen = computed(
-  () => isApp.value && !isDown.value && (openGameId.value !== null || isAddOpen.value),
+  () =>
+    isApp.value &&
+    !isDown.value &&
+    (openGameId.value !== null || isAddOpen.value || isSteamOpen.value),
 )
 
 watch(session, (current) => {
@@ -41,6 +47,7 @@ watch(session, (current) => {
   <ServerStatus v-if="isDown" :slim="!isApp" />
   <template v-if="isDialogOpen">
     <AddGameModal v-if="isAddOpen" />
+    <SteamImportModal v-else-if="isSteamOpen" />
     <GameDetailsModal v-else-if="openGameId" :game-id="openGameId" />
   </template>
   <ToastHost v-else />

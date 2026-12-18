@@ -3,10 +3,13 @@ import json
 import pytest
 
 from app.agent import llm
+from app.agent.llm import Completion
+from app.agent.tracing import TEXT_LIMIT
+from app.config import get_settings
 from app.library import service as library
 from app.library.schemas import GameCreate
 from app.memory import service as memory
-from app.models import Game
+from app.models import Game, Recommendation
 from tests import fake_llm
 from tests.fake_llm import says
 
@@ -25,6 +28,11 @@ def pick(game: Game, **extra):
 
 def ask(client, **body):
     return client.post("/api/play-next", json=body)
+
+
+def install_ai(monkeypatch, *replies):
+    monkeypatch.setattr(get_settings(), "ai_model", "teste/modelo")
+    fake_llm.install(monkeypatch).replies = list(replies)
 
 
 def test_rules_when_ai_is_off(client, add):
@@ -146,3 +154,87 @@ def test_feedback_drops_deleted_evidence(client, db, add):
 def test_feedback_for_missing_recommendation(client):
     url = "/api/play-next/00000000-0000-0000-0000-000000000000/feedback"
     assert client.post(url, json={"accepted": True}).status_code == 404
+
+
+def test_trace_of_an_ai_pick(client, add, monkeypatch):
+    add("Celeste", status="playing")
+    chosen = add("Portal 2")
+    content = pick(chosen).content
+    install_ai(monkeypatch, Completion(content, [], input_tokens=900, output_tokens=40))
+    result = ask(client).json()
+    trace = result["trace"]
+    assert (trace["model"], trace["fallback"]) == ("teste/modelo", None)
+    assert (trace["input_tokens"], trace["output_tokens"]) == (900, 40)
+    assert trace["duration_ms"] >= 0
+    assert trace["reply"] == content
+    assert trace["candidates"] == [
+        {
+            "game_id": trace["candidates"][0]["game_id"],
+            "title": "Celeste",
+            "score": 1.5,
+            "chosen": False,
+            "factors": [{"kind": "momentum", "label": "Já começado", "points": 1.5}],
+        },
+        {
+            "game_id": str(chosen.id),
+            "title": "Portal 2",
+            "score": 0,
+            "chosen": True,
+            "factors": [],
+        },
+    ]
+
+    url = f"/api/play-next/{result['id']}/feedback"
+    assert client.post(url, json={"accepted": True}).json()["trace"] == trace
+
+
+def test_trace_when_ai_is_off(client, add):
+    add("Celeste")
+    trace = ask(client).json()["trace"]
+    assert (trace["fallback"], trace["model"], trace["reply"]) == ("not_configured", None, None)
+    assert [item["chosen"] for item in trace["candidates"]] == [True]
+
+
+def test_trace_when_ai_is_unavailable(client, add, monkeypatch):
+    install_ai(monkeypatch, llm.AiUnavailable("chave abc123 recusada"))
+    add("Celeste")
+    response = ask(client)
+    trace = response.json()["trace"]
+    assert (trace["fallback"], trace["model"]) == ("unavailable", "teste/modelo")
+    assert trace["reply"] is None
+    assert "abc123" not in response.text
+
+
+def test_trace_keeps_an_invalid_reply(client, add, monkeypatch):
+    text = "não sei " * TEXT_LIMIT
+    install_ai(monkeypatch, Completion(text, [], input_tokens=900, output_tokens=40))
+    add("Celeste")
+    trace = ask(client).json()["trace"]
+    assert trace["fallback"] == "invalid_reply"
+    assert trace["reply"] == text[:TEXT_LIMIT]
+    assert trace["input_tokens"] == 900
+
+
+def test_trace_shows_why_a_game_lost_points(client, add):
+    add("Hades")
+    rejected = ask(client).json()
+    client.post(f"/api/play-next/{rejected['id']}/feedback", json={"accepted": False})
+    add("Celeste")
+    first, last = ask(client).json()["trace"]["candidates"]
+    assert (first["title"], first["chosen"]) == ("Celeste", True)
+    assert (last["title"], last["score"]) == ("Hades", -1.5)
+    assert last["factors"] == [{"kind": "rejected", "label": "Recusado há pouco", "points": -1.5}]
+
+
+def test_old_recommendation_has_no_trace(client, db, add):
+    old = Recommendation(
+        game_id=add("Celeste").id,
+        reason="Boa pra hoje.",
+        source="rules",
+        based_on={"games": [], "memories": []},
+    )
+    db.add(old)
+    db.commit()
+    response = client.post(f"/api/play-next/{old.id}/feedback", json={"accepted": True})
+    assert response.status_code == 200
+    assert response.json()["trace"] is None

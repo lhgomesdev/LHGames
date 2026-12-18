@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Check, ChevronRight, TriangleAlert, X } from '@lucide/vue'
+import { Check, TriangleAlert, X } from '@lucide/vue'
 import { computed } from 'vue'
 import type { ChatTrace } from '@/api/types'
-import { formatNumber } from '@/lib/format'
+import TracePanel from '@/components/dev/TracePanel.vue'
+import TraceText from '@/components/dev/TraceText.vue'
+import { formatDuration, formatTokens } from '@/lib/format'
 
 const props = defineProps<{ trace: ChatTrace | null }>()
 
@@ -16,7 +18,7 @@ const summary = computed(() => {
     tools.length ? `${tools.length} ferramenta${tools.length > 1 ? 's' : ''}` : 'sem ferramentas',
     errors && `${errors} com erro`,
     formatDuration(duration_ms),
-    `${tokens.toLocaleString('pt-BR')} tokens`,
+    formatTokens(tokens),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -25,10 +27,6 @@ const summary = computed(() => {
 const needsAttention = computed(() =>
   props.trace?.steps.some((step) => step.corrected || step.tools.some((tool) => !tool.ok)),
 )
-
-function formatDuration(ms: number) {
-  return ms < 1000 ? `${ms} ms` : `${formatNumber(Math.round(ms / 100) / 10)} s`
-}
 
 /** O que distingue uma chamada da outra na lista, ex.: o título buscado. */
 function subject(json: string): string {
@@ -39,34 +37,23 @@ function subject(json: string): string {
     return ''
   }
 }
-
-function pretty(json: string) {
-  try {
-    return JSON.stringify(JSON.parse(json), null, 2)
-  } catch {
-    // Resultado longo chega cortado, e o modelo pode mandar JSON inválido: mostra como veio.
-    return json
-  }
-}
 </script>
 
 <template>
-  <p v-if="!trace" class="trace empty">Sem registro: resposta anterior ao modo dev.</p>
-  <details v-else class="trace">
-    <summary>
-      <ChevronRight class="chevron" aria-hidden="true" />
-      <span>{{ summary }}</span>
-      <TriangleAlert v-if="needsAttention" class="warn" aria-label="Teve erro ou correção" />
-    </summary>
-
-    <p class="model">{{ trace.model }}</p>
+  <p v-if="!trace" class="empty">Sem registro: resposta anterior ao modo dev.</p>
+  <TracePanel
+    v-else
+    :summary="summary"
+    :model="trace.model"
+    :warning="needsAttention ? 'Teve erro ou correção' : undefined"
+  >
     <ol>
       <li v-for="(step, index) in trace.steps" :key="index">
         <p class="step">
           Passo {{ index + 1 }}
           <span>
             {{ formatDuration(step.duration_ms) }} ·
-            {{ step.input_tokens.toLocaleString('pt-BR') }} tokens de entrada,
+            {{ formatTokens(step.input_tokens) }} de entrada,
             {{ step.output_tokens.toLocaleString('pt-BR') }} de saída
           </span>
         </p>
@@ -85,19 +72,16 @@ function pretty(json: string) {
             <span class="subject">{{ subject(tool.arguments) }}</span>
             <span class="duration">{{ formatDuration(tool.duration_ms) }}</span>
           </summary>
-          <p class="caption">Enviou</p>
-          <pre tabindex="0">{{ pretty(tool.arguments) }}</pre>
-          <p class="caption">Recebeu</p>
-          <pre tabindex="0">{{ pretty(tool.result) }}</pre>
+          <TraceText caption="Enviou" :text="tool.arguments" />
+          <TraceText caption="Recebeu" :text="tool.result" />
         </details>
       </li>
     </ol>
-  </details>
+  </TracePanel>
 </template>
 
 <style scoped>
-.trace {
-  min-width: 0;
+.empty {
   color: var(--text-muted);
   font-size: 0.875rem;
 }
@@ -125,12 +109,8 @@ svg {
   height: 16px;
 }
 
-.trace[open] > summary .chevron {
-  rotate: 90deg;
-}
-
 .warn {
-  color: #f5c65b;
+  color: var(--warning);
 }
 
 .ok {
@@ -139,10 +119,6 @@ svg {
 
 .bad {
   color: var(--danger);
-}
-
-.model {
-  margin-bottom: 12px;
 }
 
 ol {
@@ -190,22 +166,5 @@ li {
 .duration {
   flex: none;
   margin-left: auto;
-}
-
-.caption {
-  margin-block: 4px;
-}
-
-pre {
-  max-height: 260px;
-  padding: 12px;
-  overflow: auto;
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
 }
 </style>

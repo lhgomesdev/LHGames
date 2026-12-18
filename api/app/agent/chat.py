@@ -9,6 +9,7 @@ from app.agent import llm, prompts
 from app.agent.claims import promises_cards
 from app.agent.schemas import ChatMessageOut, ChatTrace, ProposalOut, StepTrace, ToolTrace
 from app.agent.tools import SPECS, Toolbox
+from app.agent.tracing import TEXT_LIMIT, elapsed_ms
 from app.config import get_settings
 from app.library import service as library
 from app.memory import service as memory
@@ -21,7 +22,6 @@ NO_CARDS_FALLBACK = (
     "Não consegui montar os cartões desta vez, então nada foi criado. Pode pedir de novo? "
     "Com muitos jogos, ajuda mandar em partes."
 )
-TRACE_TEXT_LIMIT = 6000
 
 
 def list_messages(db: Session) -> list[ChatMessageOut]:
@@ -53,7 +53,7 @@ def send(db: Session, content: str) -> ChatMessageOut:
         toolbox,
         has_pending,
     )
-    trace = ChatTrace(model=get_settings().ai_model, duration_ms=_elapsed_ms(started), steps=steps)
+    trace = ChatTrace(model=get_settings().ai_model, duration_ms=elapsed_ms(started), steps=steps)
     return _save_exchange(db, question, text, toolbox.proposals, trace)
 
 
@@ -94,7 +94,7 @@ def _ask(
     started = perf_counter()
     completion = llm.complete(messages, tools=SPECS, tool_choice=tool_choice)
     return completion, StepTrace(
-        duration_ms=_elapsed_ms(started),
+        duration_ms=elapsed_ms(started),
         input_tokens=completion.input_tokens,
         output_tokens=completion.output_tokens,
     )
@@ -107,17 +107,13 @@ def _run_tool(call: llm.ToolCall, toolbox: Toolbox, step: StepTrace) -> llm.Mess
     step.tools.append(
         ToolTrace(
             name=call.name,
-            arguments=call.arguments[:TRACE_TEXT_LIMIT],
-            result=content[:TRACE_TEXT_LIMIT],
+            arguments=call.arguments[:TEXT_LIMIT],
+            result=content[:TEXT_LIMIT],
             ok="error" not in result,
-            duration_ms=_elapsed_ms(started),
+            duration_ms=elapsed_ms(started),
         )
     )
     return {"role": "tool", "tool_call_id": call.id, "content": content}
-
-
-def _elapsed_ms(started: float) -> int:
-    return round((perf_counter() - started) * 1000)
 
 
 def _final_text(completion: llm.Completion, toolbox: Toolbox) -> str:

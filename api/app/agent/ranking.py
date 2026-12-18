@@ -20,12 +20,26 @@ class FactorKind(StrEnum):
     REJECTED = "rejected"
 
 
+FACTOR_LABELS = {
+    FactorKind.TASTE: "Afinidade de gênero",
+    FactorKind.OWN_RATING: "Sua nota",
+    FactorKind.MOOD: "Clima de hoje",
+    FactorKind.MOMENTUM: "Já começado",
+    FactorKind.SESSION: "Tempo disponível",
+    FactorKind.REJECTED: "Recusado há pouco",
+}
+
+
 @dataclass(frozen=True)
 class Factor:
     kind: FactorKind
     points: float
     detail: str = ""  # trecho em português usado no motivo
     games: tuple[Game, ...] = ()  # jogos que sustentam o fator
+
+    @property
+    def label(self) -> str:
+        return FACTOR_LABELS[self.kind]
 
 
 @dataclass(frozen=True)

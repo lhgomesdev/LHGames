@@ -11,6 +11,7 @@ from app.catalog.router import router as catalog_router
 from app.config import get_settings
 from app.library.router import router as library_router
 from app.memory.router import router as memory_router
+from app.steam.router import router as steam_router
 
 settings = get_settings()
 
@@ -29,7 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (library_router, catalog_router, memory_router, agent_router):
+for router in (library_router, catalog_router, memory_router, agent_router, steam_router):
     app.include_router(router, prefix="/api", dependencies=[Depends(require_owner)])
 
 

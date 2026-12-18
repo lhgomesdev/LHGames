@@ -87,6 +87,35 @@ class BasedOn(BaseModel):
     memories: list[MemoryRef]
 
 
+class FactorTrace(BaseModel):
+    kind: str
+    label: str
+    points: float
+
+
+class CandidateTrace(BaseModel):
+    game_id: uuid.UUID
+    title: str
+    score: float
+    chosen: bool
+    factors: list[FactorTrace]
+
+
+Fallback = Literal["not_configured", "unavailable", "invalid_reply"]
+
+
+class RecommendationTrace(BaseModel):
+    """Como a sugestão foi escolhida. Os candidatos vêm da maior para a menor pontuação."""
+
+    model: str | None
+    duration_ms: int
+    input_tokens: int
+    output_tokens: int
+    fallback: Fallback | None
+    reply: str | None
+    candidates: list[CandidateTrace]
+
+
 class RecommendationOut(BaseModel):
     id: uuid.UUID
     game: GameOut
@@ -94,6 +123,7 @@ class RecommendationOut(BaseModel):
     source: Literal["ai", "rules"]
     based_on: BasedOn
     accepted: bool | None
+    trace: RecommendationTrace | None
 
 
 class FeedbackIn(BaseModel):

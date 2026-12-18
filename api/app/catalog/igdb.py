@@ -3,6 +3,7 @@
 import re
 import time
 from datetime import UTC, datetime, timedelta
+from itertools import batched
 from typing import Any
 
 import httpx
@@ -22,6 +23,12 @@ GAME_FIELDS = (
 GAME_TYPES = "(0,4,8,9,10,11)"
 # A ordem da IGDB mistura homônimos obscuros; busca mais e reordena por popularidade.
 SEARCH_POOL = 50
+STEAM_SOURCE = 1
+MAX_ROWS = 500
+# Um id da Steam pode ter mais de um registro; o lote menor deixa folga até MAX_ROWS.
+STEAM_BATCH = 250
+# A IGDB aceita 4 chamadas por segundo.
+BATCH_PAUSE = 0.25
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 # A IGDB só responde em inglês. Gênero fora da lista aparece como veio.
@@ -83,18 +90,44 @@ class IgdbClient:
     def get(self, igdb_id: int) -> list[CatalogGame]:
         return self._with_hours(self._query("games", f"{GAME_FIELDS} where id = {igdb_id};"))
 
+    def get_by_steam_ids(self, steam_ids: list[int]) -> dict[int, CatalogGame]:
+        fields = GAME_FIELDS.removeprefix("fields ").removesuffix(";").split(", ")
+        rows: list[dict[str, Any]] = []
+        for batch in batched(steam_ids, STEAM_BATCH):
+            uids = ",".join(f'"{steam_id}"' for steam_id in batch)
+            rows += self._query(
+                "external_games",
+                f"fields uid, {', '.join(f'game.{field}' for field in fields)}; "
+                f"where external_game_source = {STEAM_SOURCE} & uid = ({uids}); "
+                f"limit {MAX_ROWS};",
+            )
+            time.sleep(BATCH_PAUSE)
+
+        found: dict[int, dict[str, Any]] = {}
+        for row in rows:
+            # Um registro pode apontar para um jogo já apagado, que vem só como número.
+            if not isinstance(game := row.get("game"), dict):
+                continue
+            current = found.get(int(row["uid"]))
+            if not current or _interest(game) > _interest(current):
+                found[int(row["uid"])] = game
+
+        unique = {game["id"]: game for game in found.values()}
+        games = {game.igdb_id: game for game in self._with_hours(list(unique.values()))}
+        return {steam_id: games[game["id"]] for steam_id, game in found.items()}
+
     def _with_hours(self, games: list[dict[str, Any]]) -> list[CatalogGame]:
         hours = self._hours_to_beat([game["id"] for game in games])
         return [_to_catalog_game(game, hours.get(game["id"])) for game in games]
 
     def _hours_to_beat(self, ids: list[int]) -> dict[int, float]:
-        if not ids:
-            return {}
-        rows = self._query(
-            "game_time_to_beats",
-            "fields game_id, hastily, normally, completely; "
-            f"where game_id = ({','.join(map(str, ids))}); limit {len(ids)};",
-        )
+        rows: list[dict[str, Any]] = []
+        for batch in batched(ids, MAX_ROWS):
+            rows += self._query(
+                "game_time_to_beats",
+                "fields game_id, hastily, normally, completely; "
+                f"where game_id = ({','.join(map(str, batch))}); limit {len(batch)};",
+            )
         seconds = {
             row["game_id"]: row.get("normally") or row.get("hastily") or row.get("completely")
             for row in rows

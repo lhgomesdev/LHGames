@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageCircle, Plus } from '@lucide/vue'
+import { Download, MessageCircle, Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Game, GameStatus } from '@/api/types'
 import GameRow from '@/components/game/GameRow.vue'
@@ -7,11 +7,13 @@ import HomeHero from '@/components/hero/HomeHero.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useLibrary } from '@/composables/useLibrary'
+import { useSteamImport } from '@/composables/useSteamImport'
 
 const QUICK_FINISH_HOURS = 12
 
 const { games, state, error, ensureLoaded, refresh } = useLibrary()
 const { openAddGame } = useAddGame()
+const { isAvailable, openSteamImport } = useSteamImport()
 
 const withStatus = (...statuses: GameStatus[]) =>
   games.value.filter((game) => statuses.includes(game.status))
@@ -73,6 +75,9 @@ void ensureLoaded()
     >
       <button type="button" class="btn btn--primary" @click="openAddGame">
         <Plus aria-hidden="true" /> Adicionar um jogo
+      </button>
+      <button v-if="isAvailable" type="button" class="btn" @click="openSteamImport">
+        <Download aria-hidden="true" /> Importar da Steam
       </button>
       <RouterLink to="/chat" class="btn">
         <MessageCircle aria-hidden="true" /> Contar no chat

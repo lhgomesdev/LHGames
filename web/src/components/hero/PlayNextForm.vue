@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LoaderCircle, Shuffle } from '@lucide/vue'
+import DevModeToggle from '@/components/dev/DevModeToggle.vue'
 import { usePlayNext } from '@/composables/usePlayNext'
 
 const TIMES = [
@@ -57,11 +58,14 @@ const { minutes, mood, moodDetails, asking, error, ask } = usePlayNext()
       />
     </div>
 
-    <button type="submit" class="btn btn--primary submit" :disabled="asking">
-      <LoaderCircle v-if="asking" class="spin" aria-hidden="true" />
-      <Shuffle v-else aria-hidden="true" />
-      {{ asking ? 'Escolhendo…' : 'Escolher um jogo' }}
-    </button>
+    <div class="actions">
+      <button type="submit" class="btn btn--primary submit" :disabled="asking">
+        <LoaderCircle v-if="asking" class="spin" aria-hidden="true" />
+        <Shuffle v-else aria-hidden="true" />
+        {{ asking ? 'Escolhendo…' : 'Escolher um jogo' }}
+      </button>
+      <DevModeToggle />
+    </div>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
   </form>
 </template>
@@ -99,9 +103,16 @@ h1 {
   margin-top: 12px;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
 .submit {
   min-height: 52px;
-  margin-top: 28px;
   padding-inline: 26px;
   font-size: 1.0625rem;
 }

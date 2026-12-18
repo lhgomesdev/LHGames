@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search } from '@lucide/vue'
+import { Download, Plus, Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Game, GameStatus } from '@/api/types'
@@ -7,6 +7,7 @@ import GameCard from '@/components/game/GameCard.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useLibrary } from '@/composables/useLibrary'
+import { useSteamImport } from '@/composables/useSteamImport'
 import { formatHours, formatNumber, normalize } from '@/lib/format'
 import { isGameStatus, STATUSES } from '@/lib/status'
 
@@ -37,6 +38,7 @@ const route = useRoute()
 const router = useRouter()
 const { games, state, error, ensureLoaded, refresh } = useLibrary()
 const { openAddGame } = useAddGame()
+const { isAvailable, openSteamImport } = useSteamImport()
 
 const search = ref('')
 const sort = ref<keyof typeof SORTS>('recent')
@@ -112,6 +114,9 @@ void ensureLoaded()
       <button type="button" class="btn btn--primary" @click="openAddGame">
         <Plus aria-hidden="true" /> Adicionar um jogo
       </button>
+      <button v-if="isAvailable" type="button" class="btn" @click="openSteamImport">
+        <Download aria-hidden="true" /> Importar da Steam
+      </button>
       <RouterLink to="/chat" class="btn">Contar no chat</RouterLink>
     </StateMessage>
 
@@ -132,6 +137,9 @@ void ensureLoaded()
         <select v-model="sort" class="field sort" aria-label="Ordenar por">
           <option v-for="({ label }, key) in SORTS" :key="key" :value="key">{{ label }}</option>
         </select>
+        <button v-if="isAvailable" type="button" class="btn steam" @click="openSteamImport">
+          <Download aria-hidden="true" /> Importar da Steam
+        </button>
       </div>
 
       <div class="filters" role="group" aria-label="Filtrar por status">
@@ -197,6 +205,10 @@ void ensureLoaded()
   width: auto;
 }
 
+.steam {
+  margin-left: auto;
+}
+
 .filters {
   display: flex;
   gap: 8px;
@@ -237,6 +249,10 @@ void ensureLoaded()
 
   .sort {
     width: 100%;
+  }
+
+  .steam {
+    margin-left: 0;
   }
 }
 </style>

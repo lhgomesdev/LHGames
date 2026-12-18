@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Trash2 } from '@lucide/vue'
+import { Bug, Trash2 } from '@lucide/vue'
 import { nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import ChatComposer from '@/components/chat/ChatComposer.vue'
 import ChatMessageItem from '@/components/chat/ChatMessageItem.vue'
 import ConfirmButton from '@/components/ui/ConfirmButton.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useChat } from '@/composables/useChat'
+import { useDevMode } from '@/composables/useDevMode'
 import { useLibrary } from '@/composables/useLibrary'
 import { useServer } from '@/composables/useServer'
 
@@ -19,6 +20,7 @@ const SUGGESTIONS = [
 const { messages, state, error, sending, load, send, clear } = useChat()
 const { ensureLoaded } = useLibrary()
 const { health } = useServer()
+const { devMode } = useDevMode()
 
 const end = useTemplateRef('end')
 
@@ -39,14 +41,25 @@ onMounted(() => {
   <div class="chat">
     <header>
       <h1 class="page-title">Chat</h1>
-      <ConfirmButton
-        v-if="messages.length && !sending"
-        question="Apagar a conversa?"
-        confirm-label="Apagar"
-        @confirm="clear"
-      >
-        <Trash2 aria-hidden="true" /> Limpar
-      </ConfirmButton>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn--quiet dev"
+          :aria-pressed="devMode"
+          title="Mostra as ferramentas que a IA usou em cada resposta"
+          @click="devMode = !devMode"
+        >
+          <Bug aria-hidden="true" /> Modo dev
+        </button>
+        <ConfirmButton
+          v-if="messages.length && !sending"
+          question="Apagar a conversa?"
+          confirm-label="Apagar"
+          @confirm="clear"
+        >
+          <Trash2 aria-hidden="true" /> Limpar
+        </ConfirmButton>
+      </div>
     </header>
 
     <aside v-if="health && !health.ai" class="offline">
@@ -117,6 +130,16 @@ header {
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dev[aria-pressed='true'] {
+  color: var(--accent);
 }
 
 .log {

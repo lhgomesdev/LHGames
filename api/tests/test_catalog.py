@@ -93,7 +93,7 @@ def test_search_asks_all_times_in_one_query(db, igdb):
 def test_search_puts_exact_title_then_popular_games_first(db, igdb):
     igdb.games = [
         {"id": 1, "name": "Celeste Witch"},
-        {"id": 2, "name": "Celeste 64", "total_rating_count": 9},
+        {"id": 2, "name": "Celeste 64", "hypes": 9},
         {"id": 3, "name": "Celeste"},
     ]
 
@@ -101,6 +101,16 @@ def test_search_puts_exact_title_then_popular_games_first(db, igdb):
 
     assert [game.title for game in games] == ["Celeste", "Celeste 64"]
     assert "where game_id = (3,2);" in igdb.queries[1][1]
+
+
+def test_search_falls_back_to_alternative_names(db, igdb):
+    igdb.games = []
+
+    assert service.search(db, "tom clancy's rainbow six siege") == []
+
+    [_, (endpoint, body)] = igdb.queries
+    assert endpoint == "games"
+    assert 'alternative_names.name ~ *"tom clancy\'s rainbow six siege"*' in body
 
 
 def test_search_text_cannot_escape_the_query(db, igdb):

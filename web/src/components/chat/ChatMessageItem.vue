@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { ChatMessage } from '@/api/types'
+import { useDevMode } from '@/composables/useDevMode'
+import ChatTracePanel from './ChatTracePanel.vue'
 import ProposalCard from './ProposalCard.vue'
 
 defineProps<{ message: ChatMessage }>()
+const { devMode } = useDevMode()
 </script>
 
 <template>
@@ -11,6 +14,7 @@ defineProps<{ message: ChatMessage }>()
       <span class="sr-only">{{ message.role === 'user' ? 'Você:' : 'IA:' }}</span>
       {{ message.content }}
     </p>
+    <ChatTracePanel v-if="devMode && message.role === 'assistant'" :trace="message.trace" />
     <ProposalCard v-for="proposal in message.proposals" :key="proposal.id" :proposal="proposal" />
   </div>
 </template>

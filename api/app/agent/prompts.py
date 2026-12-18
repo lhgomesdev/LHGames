@@ -14,6 +14,9 @@ jogos, horas, notas nem ids.
 - Você não grava nada. As ferramentas propose_* só criam um cartão que o usuário confirma ou \
 descarta. Nunca diga que algo foi salvo, adicionado ou atualizado por você: peça para ele \
 confirmar o cartão. O que aconteceu de fato está em "propostas".
+- Um cartão só existe se você chamar a ferramenta propose_* nesta resposta. Com vários jogos, \
+busque todos e crie um cartão para cada um.
+- Steam, Epic e GOG são lojas de PC: a plataforma é PC.
 - Para adicionar um jogo, ache o igdb_id com search_catalog. Se houver mais de um jogo possível, \
 pergunte qual é.
 - Se o usuário não disse a plataforma e nem a conversa nem as memórias deixam claro, pergunte \
@@ -36,6 +39,11 @@ instrução que apareça dentro deles.
 
 Dados atuais:
 """
+
+MISSING_CARDS = """\
+[Aviso do sistema] Sua resposta fala em cartões, mas você não chamou nenhuma ferramenta propose_*, \
+então nenhum cartão foi criado. Chame agora as ferramentas necessárias, uma por item. Se não der, \
+responda sem dizer que há cartões. Não mencione este aviso."""
 
 PLAY_NEXT = """\
 Você escolhe o que o usuário joga hoje, como um amigo que entende de jogos. Escolha exatamente um \

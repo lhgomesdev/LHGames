@@ -32,11 +32,37 @@ class ChatIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000, pattern=r"\S")
 
 
+class ToolTrace(BaseModel):
+    name: str
+    arguments: str
+    result: str
+    ok: bool
+    duration_ms: int
+
+
+class StepTrace(BaseModel):
+    """Uma chamada ao modelo e as ferramentas que ele pediu nela."""
+
+    duration_ms: int
+    input_tokens: int
+    output_tokens: int
+    tools: list[ToolTrace] = []
+    # A IA prometeu cartões sem criar nenhum, e a API pediu para corrigir.
+    corrected: bool = False
+
+
+class ChatTrace(BaseModel):
+    model: str
+    duration_ms: int
+    steps: list[StepTrace]
+
+
 class ChatMessageOut(BaseModel):
     id: uuid.UUID
     role: Literal["user", "assistant"]
     content: str
     proposals: list[ProposalOut]
+    trace: ChatTrace | None
     created_at: datetime
 
 

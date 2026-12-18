@@ -38,6 +38,8 @@ class Completion:
     tool_calls: list[ToolCall]
     # Volta intacta ao histórico: alguns provedores exigem campos próprios (ex.: raciocínio).
     message: Message = field(default_factory=dict)
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 def warm_up() -> None:
@@ -100,6 +102,7 @@ def _request(messages: list[Message], timeout: float, options: dict[str, Any]) -
 def _parse(response: Any) -> Completion:
     try:
         message = response.choices[0].message
+        usage = getattr(response, "usage", None)
         return Completion(
             content=(message.content or "").strip(),
             tool_calls=[
@@ -107,6 +110,8 @@ def _parse(response: Any) -> Completion:
                 for call in message.tool_calls or []
             ],
             message=message.model_dump(exclude_none=True),
+            input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+            output_tokens=getattr(usage, "completion_tokens", 0) or 0,
         )
     except (AttributeError, IndexError, TypeError) as error:
         raise AiUnavailable from error

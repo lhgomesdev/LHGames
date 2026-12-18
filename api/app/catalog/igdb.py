@@ -14,7 +14,8 @@ API_URL = "https://api.igdb.com/v4"
 IMAGE_URL = "https://images.igdb.com/igdb/image/upload"
 GAME_FIELDS = (
     "fields name, summary, first_release_date, cover.image_id, artworks.image_id, "
-    "screenshots.image_id, genres.name, platforms.name, total_rating_count;"
+    "screenshots.image_id, genres.name, platforms.name, "
+    "total_rating_count, hypes;"
 )
 # Jogo principal, expansão independente, remake, remaster, versão expandida e port.
 # Ficam de fora DLCs, mods, pacotes e atualizações.
@@ -64,17 +65,19 @@ class IgdbClient:
         if not text:
             return []
         # version_parent = null descarta edições especiais do mesmo jogo.
+        only_games = f"version_parent = null & game_type = {GAME_TYPES}"
         games = self._query(
             "games",
-            f'{GAME_FIELDS} search "{text}"; '
-            f"where version_parent = null & game_type = {GAME_TYPES}; limit {SEARCH_POOL};",
+            f'{GAME_FIELDS} search "{text}"; where {only_games}; limit {SEARCH_POOL};',
         )
-        games.sort(
-            key=lambda game: (
-                game["name"].casefold() != text.casefold(),
-                -(game.get("total_rating_count") or 0),
+        if not games:
+            # A busca não cobre todo nome alternativo, ex.: "Tom Clancy's Rainbow Six Siege".
+            games = self._query(
+                "games",
+                f'{GAME_FIELDS} where alternative_names.name ~ *"{text}"* & {only_games}; '
+                f"limit {SEARCH_POOL};",
             )
-        )
+        games.sort(key=lambda game: (game["name"].casefold() != text.casefold(), -_interest(game)))
         return self._with_hours(games[:limit])
 
     def get(self, igdb_id: int) -> list[CatalogGame]:
@@ -141,6 +144,11 @@ def _to_catalog_game(game: dict[str, Any], hours_to_beat: float | None) -> Catal
         release_year=(EPOCH + timedelta(seconds=released)).year if released is not None else None,
         hours_to_beat=hours_to_beat,
     )
+
+
+def _interest(game: dict[str, Any]) -> int:
+    """Avaliações mais expectativa, para jogos ainda em teste não perderem para homônimos."""
+    return (game.get("total_rating_count") or 0) + (game.get("hypes") or 0)
 
 
 def _image_url(image: dict[str, Any] | None, size: str) -> str | None:

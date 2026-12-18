@@ -73,7 +73,9 @@ def run_chat(case: ChatCase) -> dict[str, bool]:
             answers = [chat.send(db, message) for message in case.messages]
         except llm.AiUnavailable:
             return {"IA respondeu": False}
-        return check_chat(case, answers[-1])
+        # O cartão pode sair em qualquer resposta da conversa.
+        proposals = [proposal for answer in answers for proposal in answer.proposals]
+        return check_chat(case, answers[-1].model_copy(update={"proposals": proposals}))
 
 
 @contextmanager

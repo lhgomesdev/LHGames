@@ -74,11 +74,33 @@ export type Proposal =
     })
   | (ProposalBase & { kind: 'save_memory'; payload: { content: string } })
 
+export interface ToolTrace {
+  name: string
+  arguments: string // JSON enviado pelo modelo
+  result: string // JSON devolvido ao modelo, cortado se for longo
+  ok: boolean
+  duration_ms: number
+}
+
+/** O que a IA fez para chegar à resposta. Cada passo é uma chamada ao modelo. */
+export interface ChatTrace {
+  model: string
+  duration_ms: number
+  steps: {
+    duration_ms: number
+    input_tokens: number
+    output_tokens: number
+    tools: ToolTrace[]
+    corrected: boolean // prometeu cartões sem criar e a API pediu para corrigir
+  }[]
+}
+
 export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   proposals: Proposal[]
+  trace: ChatTrace | null // null nas mensagens do usuário e nas antigas
   created_at: string
 }
 

@@ -37,6 +37,7 @@ async function send(text = draft.value) {
     role: 'user',
     content,
     proposals: [],
+    trace: null,
     created_at: new Date().toISOString(),
   }
   messages.value.push(own)

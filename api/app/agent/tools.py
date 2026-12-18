@@ -44,6 +44,7 @@ class SearchCatalog(BaseModel):
 
 class ProposeAddGame(BaseModel):
     igdb_id: int = Field(description="Id vindo de search_catalog")
+    title: str = Field(description="Título desse mesmo id, como veio em search_catalog")
     platform: str = Field(
         min_length=1,
         max_length=80,
@@ -114,12 +115,25 @@ class Toolbox:
         return library.get_stats(self.db).model_dump(mode="json")
 
     def search_catalog(self, args: SearchCatalog) -> ToolResult:
-        return {"games": [_describe_catalog(game) for game in catalog.search(self.db, args.query)]}
+        games = catalog.search(self.db, args.query)
+        if not games:
+            return {
+                "games": [],
+                "hint": "Nada encontrado. Tente só a parte mais conhecida do título, sem o nome da "
+                "franquia ou do autor antes dele, ou o nome por extenso se for uma sigla.",
+            }
+        return {"games": [_describe_catalog(game) for game in games]}
 
     def propose_add_game(self, args: ProposeAddGame) -> ToolResult:
         game = catalog.get(self.db, args.igdb_id)
         if not game:
             raise ToolError("igdb_id não encontrado. Use search_catalog para achar o id certo.")
+        # Com muitos jogos de uma vez, modelos pequenos trocam os ids entre eles.
+        if memory.normalize(args.title) != memory.normalize(game.title):
+            raise ToolError(
+                f'O igdb_id {args.igdb_id} é de "{game.title}", não de "{args.title}". '
+                "Nenhum cartão foi criado; use o id certo de search_catalog."
+            )
         platform = _match_platform(args.platform, game)
         self._ensure_not_in_library(game.igdb_id, platform)
         data = GameCreate(
@@ -245,8 +259,10 @@ def _describe_catalog(game: CatalogGame) -> dict[str, Any]:
 def _match_platform(name: str, game: CatalogGame) -> str:
     if not game.platforms:
         return name.strip()
+    wanted = name.strip().casefold()
     for platform in game.platforms:
-        if platform.casefold() == name.strip().casefold():
+        # A IGDB chama PC de "PC (Microsoft Windows)".
+        if platform.casefold() == wanted or platform.casefold().startswith(f"{wanted} ("):
             return platform
     raise ToolError(
         f"Plataforma inválida para {game.title}. Opções: {', '.join(game.platforms)}. "

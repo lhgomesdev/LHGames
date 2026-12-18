@@ -1,10 +1,12 @@
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from app.agent import llm
-from app.agent.chat import MAX_TOOL_STEPS
+from app.agent.chat import MAX_TOOL_STEPS, NO_CARDS_FALLBACK
+from app.agent.claims import promises_cards
 from app.catalog import service as catalog
 from app.catalog.schemas import CatalogGame
 from app.library import service as library
@@ -21,7 +23,7 @@ HADES = CatalogGame(
     platforms=["PC", "Nintendo Switch"],
     hours_to_beat=22,
 )
-ADD_HADES = {"igdb_id": 1, "platform": "pc", "status": "backlog"}
+ADD_HADES = {"igdb_id": 1, "title": "Hades", "platform": "pc", "status": "backlog"}
 
 
 @pytest.fixture
@@ -38,6 +40,71 @@ def send(client, content="oi"):
 def system_context(ai: FakeLlm) -> dict:
     prompt = ai.calls[-1]["messages"][0]["content"]
     return json.loads(prompt[prompt.index('{"biblioteca"') :])
+
+
+def test_trace_records_tools_errors_and_tokens(client, ai):
+    reply = calls("propose_add_game", {**ADD_HADES, "platform": "PS5"})
+    ai.replies = [replace(reply, input_tokens=100, output_tokens=20), says("Em qual plataforma?")]
+
+    trace = send(client).json()["trace"]
+
+    first, last = trace["steps"]
+    [tool] = first["tools"]
+    assert (first["input_tokens"], first["output_tokens"], last["tools"]) == (100, 20, [])
+    assert (tool["name"], tool["ok"]) == ("propose_add_game", False)
+    assert "PC, Nintendo Switch" in tool["result"]
+    question, answer = client.get("/api/chat/messages").json()
+    assert (question["trace"], answer["trace"]) == (None, trace)
+
+
+def test_promised_cards_without_tools_are_requested_again(client, ai):
+    ai.replies = [
+        says("Montei os cartões, é só conferir aí embaixo."),
+        calls("propose_add_game", ADD_HADES),
+        says("Agora sim, confirma o cartão."),
+    ]
+
+    answer = send(client, "tenho Hades no PC").json()
+
+    assert len(answer["proposals"]) == 1
+    assert [step["corrected"] for step in answer["trace"]["steps"]] == [True, False, False]
+
+
+def test_false_promise_never_reaches_the_user(client, ai):
+    ai.replies = [says("Montei os cartões!")] * 3
+
+    answer = send(client).json()
+
+    assert answer["content"] == NO_CARDS_FALLBACK
+    assert ai.calls[-1]["tool_choice"] == "none"
+
+
+@pytest.mark.parametrize(
+    ("text", "has_pending", "expected"),
+    [
+        ("Montei os cartões para adicionar todos eles.", False, True),
+        ("Preparei tudo. É só conferir e confirmar aí embaixo.", False, True),
+        ("Confirma o cartão que está aí embaixo.", True, False),
+        ("Criei o cartão de novo.", True, True),
+        ("Quer que eu monte os cartões?", False, False),
+        ("Me diz a plataforma que eu crio o cartão.", False, False),
+        ("Não criei nenhum cartão ainda.", False, False),
+    ],
+)
+def test_promises_cards(text, has_pending, expected):
+    assert promises_cards(text, has_pending=has_pending) is expected
+
+
+def test_empty_catalog_search_hints_a_shorter_title(client, ai, monkeypatch):
+    monkeypatch.setattr(catalog, "search", lambda db, query, limit=8: [])
+    ai.replies = [
+        calls("search_catalog", {"query": "Tom Clancy's Siege"}),
+        says("Não achei."),
+    ]
+
+    send(client)
+
+    assert "hint" in ai.tool_results()[0]
 
 
 def test_not_configured_is_503_and_saves_nothing(client):
@@ -66,7 +133,7 @@ def test_conversation_is_saved_in_order_and_sent_back(client, ai):
 
 
 def test_add_game_is_only_proposed_with_catalog_data(client, db, ai):
-    arguments = {**ADD_HADES, "title": "Outro", "rating": 9}
+    arguments = {**ADD_HADES, "summary": "Outro", "rating": 9}
     ai.replies = [calls("propose_add_game", arguments), says("Confirma o cartão?")]
     [proposal] = send(client, "tenho Hades no PC").json()["proposals"]
     assert (proposal["kind"], proposal["status"]) == ("add_game", "pending")
@@ -83,6 +150,7 @@ def test_add_game_is_only_proposed_with_catalog_data(client, db, ai):
     [
         ("propose_add_game", {**ADD_HADES, "platform": "PS5"}, "PC, Nintendo Switch"),
         ("propose_add_game", {**ADD_HADES, "igdb_id": 99}, "igdb_id"),
+        ("propose_add_game", {**ADD_HADES, "title": "Celeste"}, 'é de \\"Hades\\"'),
         ("propose_add_game", {**ADD_HADES, "rating": 50}, "rating"),
         ("propose_update_game", {"game_id": "x", "changes": {}}, "game_id"),
         ("propose_memory", "{quebrado", "Argumentos"),
@@ -94,6 +162,16 @@ def test_errors_go_back_to_the_model(client, ai, name, arguments, error):
     assert send(client).json()["proposals"] == []
     [result] = ai.tool_results()
     assert error in json.dumps(result, ensure_ascii=False)
+
+
+def test_short_platform_name_matches_the_catalog(client, ai, monkeypatch):
+    game = HADES.model_copy(update={"platforms": ["Mac", "PC (Microsoft Windows)"]})
+    monkeypatch.setattr(catalog, "get", lambda db, igdb_id: game)
+    ai.replies = [calls("propose_add_game", ADD_HADES), says("Confirma?")]
+
+    [proposal] = send(client).json()["proposals"]
+
+    assert proposal["payload"]["platform"] == "PC (Microsoft Windows)"
 
 
 def test_catalog_failure_goes_back_to_the_model(client, ai, monkeypatch):

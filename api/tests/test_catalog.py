@@ -90,6 +90,19 @@ def test_search_asks_all_times_in_one_query(db, igdb):
     assert "where game_id = (113112,7);" in igdb.queries[1][1]
 
 
+def test_search_puts_exact_title_then_popular_games_first(db, igdb):
+    igdb.games = [
+        {"id": 1, "name": "Celeste Witch"},
+        {"id": 2, "name": "Celeste 64", "total_rating_count": 9},
+        {"id": 3, "name": "Celeste"},
+    ]
+
+    games = service.search(db, "celeste", limit=2)
+
+    assert [game.title for game in games] == ["Celeste", "Celeste 64"]
+    assert "where game_id = (3,2);" in igdb.queries[1][1]
+
+
 def test_search_text_cannot_escape_the_query(db, igdb):
     service.search(db, 'zelda"; where id = 1; \\')
 

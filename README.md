@@ -61,7 +61,7 @@ confidencial, e preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
 ### Modelo de IA
 
 `AI_MODEL` aceita qualquer modelo do [LiteLLM](https://docs.litellm.ai/docs/providers) com
-suporte a tools, no formato `provedor/modelo` (ex.: `deepseek/deepseek-chat`). A chave do
+suporte a tools, no formato `provedor/modelo` (ex.: `gemini/gemini-3.5-flash-lite`). A chave do
 provedor vai em `AI_API_KEY`. Sem isso, o "o que jogo hoje" continua funcionando por regras.
 
 ## Publicar no Render

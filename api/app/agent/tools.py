@@ -45,7 +45,9 @@ class SearchCatalog(BaseModel):
 class ProposeAddGame(BaseModel):
     igdb_id: int = Field(description="Id vindo de search_catalog")
     platform: str = Field(
-        min_length=1, max_length=80, description="Plataforma como aparece no catálogo"
+        min_length=1,
+        max_length=80,
+        description="Plataforma que o usuário disse ter, como aparece no catálogo. Nunca chute",
     )
     status: GameStatus = Field(description="Use backlog se ele já tem e ainda não jogou")
     hours_played: float | None = Field(default=None, ge=0)
@@ -196,7 +198,9 @@ TOOLS: dict[str, Tool] = {
         Toolbox.search_catalog,
     ),
     "propose_add_game": Tool(
-        "Cria um cartão para o usuário confirmar a adição de um jogo. Exige plataforma conhecida.",
+        "Cria um cartão para o usuário confirmar a adição de um jogo. Se ele não disse a "
+        "plataforma e o jogo existe em mais de uma, pergunte antes em vez de "
+        "chamar esta ferramenta.",
         ProposeAddGame,
         Toolbox.propose_add_game,
     ),

@@ -3,6 +3,7 @@ services:
     name: lhgames-api
     runtime: python
     plan: free
+    region: ohio # a mesma do banco no Supabase
     rootDir: api
     buildCommand: uv sync --locked --no-dev
     startCommand: >-

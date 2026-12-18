@@ -14,8 +14,13 @@ API_URL = "https://api.igdb.com/v4"
 IMAGE_URL = "https://images.igdb.com/igdb/image/upload"
 GAME_FIELDS = (
     "fields name, summary, first_release_date, cover.image_id, artworks.image_id, "
-    "screenshots.image_id, genres.name, platforms.name;"
+    "screenshots.image_id, genres.name, platforms.name, total_rating_count;"
 )
+# Jogo principal, expansão independente, remake, remaster, versão expandida e port.
+# Ficam de fora DLCs, mods, pacotes e atualizações.
+GAME_TYPES = "(0,4,8,9,10,11)"
+# A ordem da IGDB mistura homônimos obscuros; busca mais e reordena por popularidade.
+SEARCH_POOL = 50
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 # A IGDB só responde em inglês. Gênero fora da lista aparece como veio.
@@ -59,13 +64,23 @@ class IgdbClient:
         if not text:
             return []
         # version_parent = null descarta edições especiais do mesmo jogo.
-        return self._games(f'search "{text}"; where version_parent = null; limit {limit};')
+        games = self._query(
+            "games",
+            f'{GAME_FIELDS} search "{text}"; '
+            f"where version_parent = null & game_type = {GAME_TYPES}; limit {SEARCH_POOL};",
+        )
+        games.sort(
+            key=lambda game: (
+                game["name"].casefold() != text.casefold(),
+                -(game.get("total_rating_count") or 0),
+            )
+        )
+        return self._with_hours(games[:limit])
 
     def get(self, igdb_id: int) -> list[CatalogGame]:
-        return self._games(f"where id = {igdb_id};")
+        return self._with_hours(self._query("games", f"{GAME_FIELDS} where id = {igdb_id};"))
 
-    def _games(self, clauses: str) -> list[CatalogGame]:
-        games = self._query("games", f"{GAME_FIELDS} {clauses}")
+    def _with_hours(self, games: list[dict[str, Any]]) -> list[CatalogGame]:
         hours = self._hours_to_beat([game["id"] for game in games])
         return [_to_catalog_game(game, hours.get(game["id"])) for game in games]
 

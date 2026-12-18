@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     igdb_client_id: str = ""
     igdb_client_secret: str = ""
 
-    # Qualquer modelo do LiteLLM com suporte a tools, ex.: "deepseek/deepseek-chat".
+    # Qualquer modelo do LiteLLM com suporte a tools, ex.: "gemini/gemini-3.5-flash-lite".
     ai_model: str = ""
     ai_api_key: str = ""
 

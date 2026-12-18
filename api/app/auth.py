@@ -37,7 +37,9 @@ def _decode(token: str, issuer: str) -> dict[str, Any]:
             algorithms=ALGORITHMS,
             audience="authenticated",
             issuer=issuer,
-            options={"require": ["exp", "aud", "iss"]},
+            # Sem verify_iat: com o relógio daqui atrasado, um token recém-emitido viria "do futuro"
+            # e seria recusado. Quem limita o uso do token é a assinatura e o exp.
+            options={"require": ["exp", "aud", "iss"], "verify_iat": False},
         )
     except jwt.PyJWKClientConnectionError as error:
         raise HTTPException(

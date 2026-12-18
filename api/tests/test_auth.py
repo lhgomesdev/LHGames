@@ -53,6 +53,12 @@ def test_owner_is_allowed_ignoring_email_case(request_as, jwks):
     assert request_as(make_token()).status_code == 200
 
 
+def test_fresh_token_is_accepted_when_our_clock_is_behind(request_as, jwks):
+    issued = time.time() + 70
+
+    assert request_as(make_token(iat=issued, exp=issued + 3600)).status_code == 200
+
+
 def test_missing_token_is_401(request_as):
     response = request_as()
 

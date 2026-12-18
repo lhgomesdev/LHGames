@@ -18,7 +18,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        value: https://lhgames.onrender.com
+        value: https://games.lhgomes.dev.br,https://lhgames.onrender.com
       - key: SUPABASE_URL
         value: https://uryfrpjtxkdymxuqjkrb.supabase.co
       - key: OWNER_EMAIL
@@ -36,6 +36,8 @@ services:
     name: lhgames
     runtime: static
     rootDir: web
+    domains:
+      - games.lhgomes.dev.br
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     # As rotas são do Vue Router; todas carregam o mesmo index.html.

@@ -73,6 +73,9 @@ provedor vai em `AI_API_KEY`. Sem isso, o "o que jogo hoje" continua funcionando
 3. Confira os endereços gerados. Se forem diferentes de `lhgames.onrender.com` e
    `lhgames-api.onrender.com`, corrija `CORS_ORIGINS` e `VITE_API_URL` no `render.yaml`.
 
+O domínio próprio fica em `domains` no `render.yaml`, e também em `CORS_ORIGINS`. No DNS, crie um
+CNAME do subdomínio para `lhgames.onrender.com`, sem proxy se usar a Cloudflare.
+
 As migrations rodam sempre que a API inicia. No plano gratuito ela dorme após 15 minutos sem
 uso, e o primeiro acesso depois disso demora cerca de um minuto.
 

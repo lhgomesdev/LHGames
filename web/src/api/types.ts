@@ -22,6 +22,7 @@ export interface Game extends GameCreate {
   id: string
   started_at: string | null
   finished_at: string | null
+  achievements: { unlocked: number; total: number } | null // null sem conquistas ou sem Steam
   created_at: string
   updated_at: string
 }
@@ -156,6 +157,22 @@ export interface SteamImportResult {
   updated: number
 }
 
+export interface SteamSyncResult {
+  synced: boolean // false quando a última sincronização ainda é recente
+  updated: number // jogos cujas horas aumentaram
+  synced_at: string
+}
+
+/** A Steam não informa a data em que cada conquista foi desbloqueada. */
+export interface Achievement {
+  name: string
+  description: string | null // null nas secretas ainda bloqueadas
+  icon_url: string | null
+  unlocked: boolean
+  hidden: boolean
+  global_percent: number | null // quantos jogadores têm
+}
+
 export interface Health {
   status: 'ok'
   ai: boolean
@@ -176,6 +193,8 @@ export interface Health {
 // GET    /catalog/search?q=           -> CatalogGame[] (502 se a IGDB falhar)
 // GET    /steam/games                 -> SteamGame[] (503 sem chave, 502 se a Steam falhar ou o perfil for privado)
 // POST   /steam/import {games: {steam_app_id, status}[]} -> SteamImportResult
+// POST   /steam/sync                  -> SteamSyncResult (horas e conquistas dos jogos vinculados; mesmos erros)
+// GET    /games/{id}/achievements     -> Achievement[] (404 se o jogo não tem conquistas, 502 se a Steam falhar)
 // GET    /memories                    -> Memory[]
 // POST   /memories         {content}  -> 201 Memory
 // PATCH  /memories/{id}    {content}  -> Memory

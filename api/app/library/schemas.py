@@ -41,12 +41,18 @@ class GameUpdate(BaseModel):
         return value
 
 
+class AchievementCount(BaseModel):
+    unlocked: int
+    total: int
+
+
 class GameOut(GameCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     started_at: datetime | None
     finished_at: datetime | None
+    achievements: AchievementCount | None
     created_at: datetime
     updated_at: datetime
 

@@ -59,11 +59,29 @@ class Game(Base):
     status: Mapped[str] = mapped_column(String(20), default=GameStatus.BACKLOG, index=True)
     hours_played: Mapped[float] = mapped_column(default=0)
     rating: Mapped[int | None]
+    # Vêm da Steam. Nulos quando o jogo não tem conquistas ou não está vinculado.
+    achievements_unlocked: Mapped[int | None]
+    achievements_total: Mapped[int | None]
     notes: Mapped[str] = mapped_column(Text, default="")
     started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, onupdate=now)
+
+    @property
+    def achievements(self) -> dict[str, int] | None:
+        if not self.achievements_total:
+            return None
+        return {"unlocked": self.achievements_unlocked or 0, "total": self.achievements_total}
+
+
+class SteamSync(Base):
+    """Linha única (id 1) com a última sincronização que deu certo."""
+
+    __tablename__ = "steam_sync"
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    synced_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
 class CatalogCache(Base):

@@ -62,7 +62,9 @@ confidencial, e preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
 
 1. Crie uma chave em <https://steamcommunity.com/dev/apikey> e coloque em `STEAM_API_KEY`.
 2. Coloque em `STEAM_ID` o seu SteamID64, o número de 17 dígitos em "Detalhes da conta".
-3. No perfil da Steam, em Editar perfil > Privacidade, deixe "Detalhes dos jogos" como público.
+
+A chave precisa ser da mesma conta do `STEAM_ID`. Assim, a privacidade de jogos pode ficar em
+"Privada".
 
 O botão "Importar da Steam" aparece na Biblioteca e em Adicionar. Importar de novo só atualiza as
 horas: status, nota e anotações não mudam.

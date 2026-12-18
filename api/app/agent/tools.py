@@ -1,0 +1,260 @@
+"""Ferramentas do chat. As de escrita só criam rascunhos de proposta, nunca alteram dados."""
+
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.agent.proposals import dump_payload
+from app.agent.schemas import UpdateGamePayload
+from app.catalog import service as catalog
+from app.catalog.schemas import CatalogGame
+from app.library import service as library
+from app.library.schemas import GameCreate, GameUpdate
+from app.memory import service as memory
+from app.memory.schemas import MemoryIn
+from app.models import Game, GameStatus, Proposal, ProposalKind, ProposalStatus
+
+LIBRARY_LIMIT = 30
+TEXT_LIMIT = 200
+
+ToolResult = dict[str, Any]
+
+
+class ToolError(Exception):
+    """Erro devolvido ao modelo para que ele se corrija."""
+
+
+class SearchLibrary(BaseModel):
+    query: str | None = Field(default=None, description="Parte do título")
+    status: GameStatus | None = None
+
+
+class NoArguments(BaseModel):
+    pass
+
+
+class SearchCatalog(BaseModel):
+    query: str = Field(min_length=1, max_length=100, description="Título do jogo")
+
+
+class ProposeAddGame(BaseModel):
+    igdb_id: int = Field(description="Id vindo de search_catalog")
+    platform: str = Field(
+        min_length=1, max_length=80, description="Plataforma como aparece no catálogo"
+    )
+    status: GameStatus = Field(description="Use backlog se ele já tem e ainda não jogou")
+    hours_played: float | None = Field(default=None, ge=0)
+    rating: int | None = Field(default=None, ge=1, le=10)
+    notes: str | None = None
+
+
+class ProposeUpdateGame(BaseModel):
+    game_id: uuid.UUID = Field(description="Id vindo de search_library")
+    changes: GameUpdate = Field(
+        description="Só os campos que mudam. hours_played é o total; rating null apaga a nota"
+    )
+
+
+@dataclass(frozen=True)
+class Tool:
+    description: str
+    arguments: type[BaseModel]
+    run: Callable[["Toolbox", Any], ToolResult]
+
+    def spec(self, name: str) -> dict[str, Any]:
+        return {
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": self.description,
+                "parameters": self.arguments.model_json_schema(),
+            },
+        }
+
+
+class Toolbox:
+    """Executa as ferramentas de uma resposta e acumula as propostas feitas nela.
+
+    As propostas ficam fora da sessão do banco até o fim: elas só existem junto com a mensagem da
+    IA, e a resposta ainda pode falhar.
+    """
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.proposals: list[Proposal] = []
+
+    def run(self, name: str, arguments: str) -> ToolResult:
+        tool = TOOLS.get(name)
+        if not tool:
+            return {"error": f"Ferramenta desconhecida: {name}"}
+        try:
+            return tool.run(self, tool.arguments.model_validate_json(arguments or "{}"))
+        except ValidationError as error:
+            return {"error": "Argumentos inválidos", "details": _validation_details(error)}
+        except ToolError as error:
+            return {"error": str(error)}
+        except catalog.CatalogUnavailable:
+            return {"error": "O catálogo de jogos não respondeu. Avise o usuário."}
+
+    def search_library(self, args: SearchLibrary) -> ToolResult:
+        games = library.list_games(self.db, args.status, args.query)
+        return {
+            "total": len(games),
+            "games": [describe_game(game) for game in games[:LIBRARY_LIMIT]],
+        }
+
+    def get_library_stats(self, _: NoArguments) -> ToolResult:
+        return library.get_stats(self.db).model_dump(mode="json")
+
+    def search_catalog(self, args: SearchCatalog) -> ToolResult:
+        return {"games": [_describe_catalog(game) for game in catalog.search(self.db, args.query)]}
+
+    def propose_add_game(self, args: ProposeAddGame) -> ToolResult:
+        game = catalog.get(self.db, args.igdb_id)
+        if not game:
+            raise ToolError("igdb_id não encontrado. Use search_catalog para achar o id certo.")
+        platform = _match_platform(args.platform, game)
+        self._ensure_not_in_library(game.igdb_id, platform)
+        data = GameCreate(
+            **game.model_dump(exclude={"platforms"}),
+            platform=platform,
+            status=args.status,
+            hours_played=args.hours_played or 0,
+            rating=args.rating,
+            notes=args.notes or "",
+        )
+        return self._propose(ProposalKind.ADD_GAME, data)
+
+    def propose_update_game(self, args: ProposeUpdateGame) -> ToolResult:
+        try:
+            game = library.get_game(self.db, args.game_id)
+        except library.GameNotFound as error:
+            raise ToolError("Jogo não encontrado. Use search_library para achar o id.") from error
+        changes = {
+            name: value
+            for name, value in args.changes.model_dump(exclude_unset=True).items()
+            if getattr(game, name) != value
+        }
+        if not changes:
+            raise ToolError("Nada a mudar: o jogo já está assim.")
+        data = UpdateGamePayload(
+            game_id=game.id,
+            title=game.title,
+            cover_url=game.cover_url,
+            changes=GameUpdate(**changes),
+        )
+        return self._propose(ProposalKind.UPDATE_GAME, data)
+
+    def propose_memory(self, args: MemoryIn) -> ToolResult:
+        data = MemoryIn(content=args.content.strip())
+        if memory.find_duplicate(self.db, data.content):
+            raise ToolError("Essa memória já existe.")
+        return self._propose(ProposalKind.SAVE_MEMORY, data)
+
+    def _ensure_not_in_library(self, igdb_id: int, platform: str) -> None:
+        game = self.db.scalar(
+            select(Game).where(Game.igdb_id == igdb_id, Game.platform == platform)
+        )
+        if game:
+            raise ToolError(
+                f"Esse jogo já está na biblioteca nessa plataforma (game_id {game.id}, "
+                f"status {game.status}). Use propose_update_game se algo mudou."
+            )
+
+    def _propose(self, kind: ProposalKind, data: BaseModel) -> ToolResult:
+        payload = dump_payload(data)
+        pending = self.db.scalars(
+            select(Proposal).where(Proposal.kind == kind, Proposal.status == ProposalStatus.PENDING)
+        )
+        if any(
+            _is_same(payload, other) for other in [*pending, *self.proposals] if other.kind == kind
+        ):
+            raise ToolError("Já existe um cartão pendente igual. Peça para o usuário confirmá-lo.")
+        self.proposals.append(Proposal(kind=kind, payload=payload, status=ProposalStatus.PENDING))
+        return {"result": "Cartão criado, aguardando o usuário confirmar. Nada foi salvo ainda."}
+
+
+TOOLS: dict[str, Tool] = {
+    "search_library": Tool(
+        "Busca jogos na biblioteca do usuário por título e status.",
+        SearchLibrary,
+        Toolbox.search_library,
+    ),
+    "get_library_stats": Tool(
+        "Totais da biblioteca: jogos por status, horas jogadas, horas de backlog e nota média.",
+        NoArguments,
+        Toolbox.get_library_stats,
+    ),
+    "search_catalog": Tool(
+        "Busca jogos no catálogo geral, dentro ou fora da biblioteca.",
+        SearchCatalog,
+        Toolbox.search_catalog,
+    ),
+    "propose_add_game": Tool(
+        "Cria um cartão para o usuário confirmar a adição de um jogo. Exige plataforma conhecida.",
+        ProposeAddGame,
+        Toolbox.propose_add_game,
+    ),
+    "propose_update_game": Tool(
+        "Cria um cartão para o usuário confirmar mudanças em um jogo da biblioteca.",
+        ProposeUpdateGame,
+        Toolbox.propose_update_game,
+    ),
+    "propose_memory": Tool(
+        "Cria um cartão para guardar um gosto, restrição ou contexto duradouro do usuário. "
+        "Nunca use para fatos da biblioteca (status, horas, notas).",
+        MemoryIn,
+        Toolbox.propose_memory,
+    ),
+}
+
+SPECS = [tool.spec(name) for name, tool in TOOLS.items()]
+
+
+def describe_game(game: Game) -> dict[str, Any]:
+    return {
+        "id": str(game.id),
+        "title": game.title,
+        "platform": game.platform,
+        "status": game.status,
+        "genres": game.genres,
+        "hours_to_beat": game.hours_to_beat,
+        "hours_played": game.hours_played,
+        "rating": game.rating,
+        "notes": game.notes[:TEXT_LIMIT],
+    }
+
+
+def _describe_catalog(game: CatalogGame) -> dict[str, Any]:
+    return {
+        **game.model_dump(include={"igdb_id", "title", "release_year", "platforms", "genres"}),
+        "hours_to_beat": game.hours_to_beat,
+        "summary": (game.summary or "")[:TEXT_LIMIT],
+    }
+
+
+def _match_platform(name: str, game: CatalogGame) -> str:
+    if not game.platforms:
+        return name.strip()
+    for platform in game.platforms:
+        if platform.casefold() == name.strip().casefold():
+            return platform
+    raise ToolError(
+        f"Plataforma inválida para {game.title}. Opções: {', '.join(game.platforms)}. "
+        "Se não der para saber qual é a do usuário, pergunte."
+    )
+
+
+def _is_same(payload: dict[str, Any], other: Proposal) -> bool:
+    if other.kind == ProposalKind.SAVE_MEMORY:
+        return memory.normalize(payload["content"]) == memory.normalize(other.payload["content"])
+    return payload == other.payload
+
+
+def _validation_details(error: ValidationError) -> list[str]:
+    return [f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors()]

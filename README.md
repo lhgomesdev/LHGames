@@ -1,0 +1,100 @@
+# LHGames
+
+Biblioteca de jogos pessoal com curadoria por IA. Você cadastra jogos pela busca ou
+conversando, e a IA sugere o próximo a jogar com base na sua biblioteca e em uma
+memória sobre o seu gosto. Ela só propõe: nada é salvo sem a sua confirmação.
+
+Feito para um único usuário.
+
+## Rodar localmente
+
+Requisitos: [uv](https://docs.astral.sh/uv/) e Node.js 22.18 ou mais novo. Banco, login, IGDB e
+IA são opcionais: sem configurar nada, o app usa SQLite, dispensa login e busca jogos em uma
+lista de exemplo. O chat precisa de um modelo de IA.
+
+```powershell
+# API: http://localhost:8000
+cd api
+Copy-Item .env.example .env
+uv sync
+uv run alembic upgrade head
+uv run python seed.py    # opcional: biblioteca de exemplo
+uv run uvicorn app.main:app --reload
+```
+
+```powershell
+# Front, em outro terminal: http://localhost:5173
+cd web
+npm install
+npm run dev
+```
+
+Testes e lint da API, dentro de `api/`:
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+## Configurar os serviços
+
+As variáveis da API ficam em `api/.env` (modelo em `api/.env.example`), e as do front em
+`web/.env.local`.
+
+### Supabase (banco e login)
+
+1. Crie um projeto e, em **Connect**, copie a URL do **Session pooler** para `DATABASE_URL`.
+   A conexão direta usa IPv6, que o Render não alcança.
+2. Em **Authentication > Users**, crie o seu usuário com e-mail e senha.
+3. Depois, nas configurações de **Authentication**, desative novos cadastros.
+4. Em **JWT Keys**, confira se a chave em uso é assimétrica (ES256 ou RS256). Se for o segredo
+   legado, migre e faça a rotação: a API não aceita HS256.
+5. Preencha `SUPABASE_URL` (`https://<projeto>.supabase.co`) e `OWNER_EMAIL` na API;
+   no front, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (a chave pública, nunca a secreta).
+
+### IGDB (catálogo)
+
+Registre um aplicativo no [console da Twitch](https://dev.twitch.tv/console/apps), do tipo
+confidencial, e preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
+
+### Modelo de IA
+
+`AI_MODEL` aceita qualquer modelo do [LiteLLM](https://docs.litellm.ai/docs/providers) com
+suporte a tools, no formato `provedor/modelo` (ex.: `deepseek/deepseek-chat`). A chave do
+provedor vai em `AI_API_KEY`. Sem isso, o "o que jogo hoje" continua funcionando por regras.
+
+## Publicar no Render
+
+1. Suba o repositório para o GitHub e, no Render, crie um **Blueprint** apontando para ele.
+   O `render.yaml` define a API e o front.
+2. Preencha as variáveis pedidas. `VITE_API_URL` é o endereço da API e `CORS_ORIGINS` o do
+   front, ambos sem barra no final.
+3. Confira os endereços gerados. Se forem diferentes dos que você informou, corrija as
+   variáveis e publique de novo; as do front só valem após um novo build.
+
+As migrations rodam sempre que a API inicia. No plano gratuito ela dorme após 15 minutos sem
+uso, e o primeiro acesso depois disso demora cerca de um minuto.
+
+## Arquitetura
+
+```
+web/  Vue 3 + TypeScript
+api/  FastAPI
+  app/library   jogos, status, horas e notas
+  app/catalog   busca na IGDB, com cache no banco
+  app/memory    memórias sobre o seu gosto
+  app/agent     chat, propostas e recomendação
+```
+
+- **Monolito modular:** é um usuário e um deploy. Os módulos se chamam por funções, sem a
+  latência e as falhas de rede que serviços separados trariam.
+- **Propostas:** a IA pode entender errado. O que ela quer gravar vira uma `Proposal`, e só a
+  rota de confirmação altera os dados. A garantia está no código, não no prompt.
+- **Recomendação:** a IA só escolhe entre jogos que já estão na biblioteca. Se ela falhar, a
+  escolha sai por regras.
+- **LiteLLM:** trocar de modelo é mudar uma variável de ambiente.
+- **Postgres e SQLite:** produção usa o banco do Supabase; localmente, SQLite dispensa
+  instalação. O CI testa as migrations em Postgres.
+- **RLS sem policies:** o Supabase expõe as tabelas em uma API REST pública. A RLS bloqueia
+  esse caminho, e só a API do projeto, dona das tabelas, acessa os dados.

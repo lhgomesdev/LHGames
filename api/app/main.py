@@ -1,0 +1,30 @@
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.agent.router import router as agent_router
+from app.auth import require_owner
+from app.catalog.router import router as catalog_router
+from app.config import get_settings
+from app.library.router import router as library_router
+from app.memory.router import router as memory_router
+
+settings = get_settings()
+app = FastAPI(title="LHGames API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in settings.cors_origins.split(",")],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+for router in (library_router, catalog_router, memory_router, agent_router):
+    app.include_router(router, prefix="/api", dependencies=[Depends(require_owner)])
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "ai": settings.ai_enabled,
+        "catalog": "igdb" if settings.igdb_enabled else "sample",
+    }

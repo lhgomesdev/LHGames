@@ -1,0 +1,118 @@
+import uuid
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, Uuid
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base, UtcDateTime
+
+Json = JSON().with_variant(JSONB(), "postgresql")
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+class GameStatus(StrEnum):
+    WISHLIST = "wishlist"
+    BACKLOG = "backlog"
+    PLAYING = "playing"
+    PAUSED = "paused"
+    FINISHED = "finished"
+    DROPPED = "dropped"
+
+
+class ProposalKind(StrEnum):
+    ADD_GAME = "add_game"
+    UPDATE_GAME = "update_game"
+    SAVE_MEMORY = "save_memory"
+
+
+class ProposalStatus(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+
+
+class Game(Base):
+    __tablename__ = "games"
+    __table_args__ = (UniqueConstraint("igdb_id", "platform", name="uq_games_igdb_platform"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    igdb_id: Mapped[int | None]
+    title: Mapped[str] = mapped_column(String(300), index=True)
+    cover_url: Mapped[str | None] = mapped_column(Text)
+    backdrop_url: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    genres: Mapped[list[str]] = mapped_column(Json, default=list)
+    release_year: Mapped[int | None]
+    hours_to_beat: Mapped[float | None]
+    platform: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(20), default=GameStatus.BACKLOG, index=True)
+    hours_played: Mapped[float] = mapped_column(default=0)
+    rating: Mapped[int | None]
+    notes: Mapped[str] = mapped_column(Text, default="")
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, onupdate=now)
+
+
+class CatalogCache(Base):
+    __tablename__ = "catalog_cache"
+
+    key: Mapped[str] = mapped_column(String(300), primary_key=True)
+    payload: Mapped[Any] = mapped_column(Json)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class Memory(Base):
+    __tablename__ = "memories"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    content: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(20), default="manual")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, onupdate=now)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    role: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)
+
+
+class Proposal(Base):
+    """Escrita sugerida pela IA. Só vira dado real quando o usuário confirma."""
+
+    __tablename__ = "proposals"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    payload: Mapped[dict[str, Any]] = mapped_column(Json)
+    status: Mapped[str] = mapped_column(String(20), default=ProposalStatus.PENDING)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class Recommendation(Base):
+    __tablename__ = "recommendations"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    minutes: Mapped[int | None]
+    mood: Mapped[str | None] = mapped_column(String(200))
+    reason: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10))
+    based_on: Mapped[dict[str, list[str]]] = mapped_column(Json, default=dict)
+    accepted: Mapped[bool | None]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, index=True)

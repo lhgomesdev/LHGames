@@ -52,14 +52,20 @@ class ProposeAddGame(BaseModel):
     )
     status: GameStatus = Field(description="Use backlog se ele já tem e ainda não jogou")
     hours_played: float | None = Field(default=None, ge=0)
-    rating: int | None = Field(default=None, ge=1, le=10)
+    rating: int | None = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="De 1 a 10. O app mostra em 5 estrelas: 4 estrelas = 8, 4,5 = 9",
+    )
     notes: str | None = None
 
 
 class ProposeUpdateGame(BaseModel):
     game_id: uuid.UUID = Field(description="Id vindo de search_library")
     changes: GameUpdate = Field(
-        description="Só os campos que mudam. hours_played é o total; rating null apaga a nota"
+        description="Só os campos que mudam. hours_played é o total. rating vai de 1 a 10, o dobro "
+        "das estrelas do app (4,5 estrelas = 9); null apaga a nota"
     )
 
 
@@ -243,7 +249,7 @@ def describe_game(game: Game) -> dict[str, Any]:
         "genres": game.genres,
         "hours_to_beat": game.hours_to_beat,
         "hours_played": game.hours_played,
-        "rating": game.rating,
+        "stars": game.rating and game.rating / 2,  # de 5, como o usuário vê
         "notes": game.notes[:TEXT_LIMIT],
     }
     if game.achievements:

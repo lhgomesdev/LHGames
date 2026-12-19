@@ -3,10 +3,12 @@ import { Minus, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { Game } from '@/api/types'
 import AchievementsSection from '@/components/achievements/AchievementsSection.vue'
+import GameSpending from '@/components/spending/GameSpending.vue'
 import ConfirmButton from '@/components/ui/ConfirmButton.vue'
 import StarRating, { starsLabel } from '@/components/ui/StarRating.vue'
 import { useGameModal } from '@/composables/useGameModal'
 import { useLibrary } from '@/composables/useLibrary'
+import { useSpending } from '@/composables/useSpending'
 import { useToasts } from '@/composables/useToasts'
 import { formatDate, formatHours, formatNumber } from '@/lib/format'
 import { hoursToBeat } from '@/lib/status'
@@ -18,6 +20,7 @@ import StatusPicker from './StatusPicker.vue'
 const props = defineProps<{ game: Game; titleId: string }>()
 
 const { updateGame, removeGame } = useLibrary()
+const { purchases, detachGame } = useSpending()
 const { closeGame } = useGameModal()
 const { notify } = useToasts()
 
@@ -33,6 +36,12 @@ const facts = computed(() => {
     started_at && `Começou em ${formatDate(started_at)}`,
     finished_at && `Zerou em ${formatDate(finished_at)}`,
   ].filter(Boolean)
+})
+
+const removeQuestion = computed(() => {
+  const question = 'Remover da biblioteca? Horas, nota e anotações se perdem.'
+  const hasPurchases = purchases.value.some(({ game_id }) => game_id === props.game.id)
+  return hasPurchases ? `${question} Os gastos continuam no histórico.` : question
 })
 
 function setHours(hours: number) {
@@ -56,7 +65,9 @@ async function savePlatform() {
 async function remove() {
   const { id, title } = props.game
   closeGame()
-  if (await removeGame(id)) notify(`${title} saiu da biblioteca.`)
+  if (!(await removeGame(id))) return
+  detachGame(id)
+  notify(`${title} saiu da biblioteca.`)
 }
 </script>
 
@@ -150,6 +161,8 @@ async function remove() {
 
     <NotesField :game="game" />
 
+    <GameSpending :game="game" />
+
     <AchievementsSection
       v-if="game.achievements"
       :game-id="game.id"
@@ -158,7 +171,7 @@ async function remove() {
 
     <footer>
       <ConfirmButton
-        question="Remover da biblioteca? Horas, nota e anotações se perdem."
+        :question="removeQuestion"
         confirm-label="Remover"
         @confirm="remove"
       >

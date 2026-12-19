@@ -91,6 +91,13 @@ CNAME do subdomínio para `lhgames.onrender.com`, sem proxy se usar a Cloudflare
 As migrations rodam sempre que a API inicia. No plano gratuito ela dorme após 15 minutos sem
 uso, e o primeiro acesso depois disso demora cerca de um minuto.
 
+## Gastos
+
+Em **Gastos** você informa quanto pagou em cada jogo, DLC ou assinatura e vê o total, o gasto
+por mês, o limite mensal e o custo por hora jogada. A Steam não informa o preço pago, então os
+valores são digitados; "Preencher jogos sem valor" passa por um jogo de cada vez. Compras sem
+data entram no total, mas não nos meses. Remover um jogo não apaga os gastos dele.
+
 ## Backup
 
 O plano gratuito do Supabase não faz backup, então o PC guarda uma cópia do banco em `backups/`,
@@ -125,6 +132,7 @@ api/  FastAPI
   app/catalog   busca na IGDB, com cache no banco
   app/steam     importação e sincronização de horas com a Steam
   app/achievements  conquistas da Steam
+  app/spending  gastos com jogos e limite mensal
   app/memory    memórias sobre o seu gosto
   app/agent     chat, propostas e recomendação
 ```

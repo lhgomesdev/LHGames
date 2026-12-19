@@ -180,6 +180,32 @@ export interface Achievement {
   global_percent: number | null // quantos jogadores têm
 }
 
+export type PurchaseKind = 'game' | 'dlc' | 'microtransaction' | 'subscription' | 'other'
+
+/** Um gasto. Zero é de graça; jogo sem compra do tipo `game` é valor não informado. */
+export interface PurchaseData {
+  title: string // cópia do nome: continua aqui se o jogo sair da biblioteca
+  amount_cents: number // centavos de real, inteiro
+  kind: PurchaseKind
+  game_id: string | null // sempre null em assinaturas
+  platform: string | null
+  store: string | null
+  purchased_on: string | null // AAAA-MM-DD; null quando não se sabe
+  note: string
+}
+
+export interface Purchase extends PurchaseData {
+  id: string
+  created_at: string
+  updated_at: string
+}
+
+/** Os totais são somados no front (lib/spending.ts), que já tem os jogos e as horas. */
+export interface Spending {
+  monthly_limit_cents: number | null
+  purchases: Purchase[]
+}
+
 export interface Health {
   status: 'ok'
   ai: boolean
@@ -202,6 +228,11 @@ export interface Health {
 // POST   /steam/import {games: {steam_app_id, status}[]} -> SteamImportResult
 // POST   /steam/sync                  -> SteamSyncResult (horas e conquistas dos jogos vinculados; mesmos erros)
 // GET    /games/{id}/achievements     -> Achievement[] (404 se o jogo não tem conquistas, 502 se a Steam falhar)
+// GET    /spending                    -> Spending
+// POST   /spending/purchases      PurchaseData -> 201 Purchase (404 se o jogo não existe)
+// PUT    /spending/purchases/{id} PurchaseData -> Purchase (troca a compra inteira)
+// DELETE /spending/purchases/{id}     -> 204
+// PUT    /spending/limit {monthly_limit_cents: number | null} -> o mesmo corpo (null remove)
 // GET    /memories                    -> Memory[]
 // POST   /memories         {content}  -> 201 Memory
 // PATCH  /memories/{id}    {content}  -> Memory

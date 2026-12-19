@@ -12,6 +12,7 @@ from app.catalog.router import router as catalog_router
 from app.config import get_settings
 from app.library.router import router as library_router
 from app.memory.router import router as memory_router
+from app.spending.router import router as spending_router
 from app.steam.router import router as steam_router
 
 settings = get_settings()
@@ -38,6 +39,7 @@ for router in (
     memory_router,
     agent_router,
     steam_router,
+    spending_router,
 ):
     app.include_router(router, prefix="/api", dependencies=[Depends(require_owner)])
 

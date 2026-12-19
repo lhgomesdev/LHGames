@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Brain, House, LayoutGrid, LogOut, MessageCircle, Plus } from '@lucide/vue'
+import { Brain, House, LayoutGrid, LogOut, MessageCircle, Plus, Wallet } from '@lucide/vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { authEnabled, useAuth } from '@/composables/useAuth'
@@ -11,6 +11,7 @@ const LINKS = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
   { to: '/memorias', label: 'Memórias', icon: Brain },
 ]
+const SPENDING = { to: '/gastos', label: 'Gastos' }
 
 const { openAddGame } = useAddGame()
 const { signOut } = useAuth()
@@ -25,8 +26,14 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   <header class="top" :class="{ scrolled }">
     <RouterLink to="/" class="home"><BrandMark /></RouterLink>
     <nav class="links" aria-label="Principal">
-      <RouterLink v-for="link in LINKS" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
+      <RouterLink v-for="link in [...LINKS, SPENDING]" :key="link.to" :to="link.to">
+        {{ link.label }}
+      </RouterLink>
     </nav>
+    <!-- A barra de baixo só tem cinco lugares, então no celular Gastos fica aqui. -->
+    <RouterLink :to="SPENDING.to" class="spending">
+      <Wallet aria-hidden="true" /> {{ SPENDING.label }}
+    </RouterLink>
     <button type="button" class="btn add" @click="openAddGame">
       <Plus aria-hidden="true" /> Adicionar
     </button>
@@ -109,6 +116,26 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   margin-left: auto;
 }
 
+.spending {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.spending svg {
+  width: 20px;
+  height: 20px;
+}
+
+.spending.router-link-active svg {
+  color: var(--accent);
+}
+
 .bottom {
   display: none;
 }
@@ -121,6 +148,10 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
   .home {
     margin-right: auto;
+  }
+
+  .spending {
+    display: flex;
   }
 
   .bottom {

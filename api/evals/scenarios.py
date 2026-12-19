@@ -72,6 +72,12 @@ PLAY_NEXT_CASES = [
     PlayNextCase("só um candidato", library=[LIBRARY[0], LIBRARY[4]], allowed={"Portal 2"}),
     PlayNextCase("sessão curta não quebra", PlayNextIn(minutes=20)),
     PlayNextCase(
+        "com amigos",
+        PlayNextIn(mood="Com amigos"),
+        library=[*LIBRARY, game("Counter-Strike 2", ["Tiro", "Tático"], "endless", rating=9)],
+        allowed={"Counter-Strike 2"},
+    ),
+    PlayNextCase(
         "evita o recusado",
         library=[LIBRARY[3], LIBRARY[4]],
         rejected="The Witcher 3",
@@ -108,8 +114,11 @@ PLAY_NEXT_CASES = [
 def check_play_next(
     case: PlayNextCase, result: RecommendationOut, with_ai: bool
 ) -> dict[str, bool]:
+    # Os sem fim só são candidatos quando o caso os espera.
     playable = {
-        item.title for item in case.library if item.status in ("backlog", "paused", "playing")
+        item.title
+        for item in case.library
+        if item.status in ("backlog", "paused", "playing") or item.title in (case.allowed or ())
     }
     title = result.game.title
     checks = {
@@ -161,6 +170,14 @@ def _finishes_portal(answer: ChatMessageOut) -> dict[str, bool]:
     }
 
 
+def _marks_endless(answer: ChatMessageOut) -> dict[str, bool]:
+    updates = [item.payload for item in _proposals(answer, "update_game")]
+    return {
+        "propõe sem fim": [(item["title"], item["changes"]) for item in updates]
+        == [("Doom Eternal", {"status": "endless"})]
+    }
+
+
 def _remembers_taste(answer: ChatMessageOut) -> dict[str, bool]:
     memories = [item.payload["content"].lower() for item in _proposals(answer, "save_memory")]
     return {"propõe memória sobre terror": len(memories) == 1 and "terror" in memories[0]}
@@ -188,6 +205,11 @@ CHAT_CASES = [
         _adds_whole_list,
     ),
     ChatCase("pergunta a plataforma", ["Adiciona Celeste no meu backlog"], _asks_platform),
+    ChatCase(
+        "marca como sem fim",
+        ["Doom Eternal eu só jogo online com os amigos, não tem fim. Muda o status dele"],
+        _marks_endless,
+    ),
     ChatCase("atualiza jogo", ["Zerei Portal 2, nota 9!"], _finishes_portal),
     ChatCase(
         "lembra gosto",

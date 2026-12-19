@@ -6,6 +6,7 @@ import { starsLabel } from '@/components/ui/StarRating.vue'
 import { useGameModal } from '@/composables/useGameModal'
 import { useLibrary } from '@/composables/useLibrary'
 import { formatHours } from '@/lib/format'
+import { hoursToBeat } from '@/lib/status'
 import GameArt from './GameArt.vue'
 
 const props = defineProps<{ game: Game; variant: 'poster' | 'wide' }>()
@@ -14,23 +15,25 @@ const { openGame } = useGameModal()
 const { updateGame } = useLibrary()
 
 const isPlaying = computed(() => props.game.status === 'playing')
+/** Em uso agora: o que importa são as horas jogadas, não as que faltam. */
+const isActive = computed(() => isPlaying.value || props.game.status === 'endless')
+const toBeat = computed(() => hoursToBeat(props.game))
 
 const meta = computed(() => {
-  const { platform, hours_to_beat, hours_played, rating } = props.game
+  const { platform, hours_played, rating } = props.game
   return [
     platform,
-    isPlaying.value || !hours_to_beat ? null : `${formatHours(hours_to_beat)} para zerar`,
-    isPlaying.value ? `${formatHours(hours_played)} jogadas` : null,
+    isActive.value || !toBeat.value ? null : `${formatHours(toBeat.value)} para zerar`,
+    isActive.value ? `${formatHours(hours_played)} jogadas` : null,
     rating ? starsLabel(rating) : null,
   ]
     .filter(Boolean)
     .join(' · ')
 })
 
-const progress = computed(() => {
-  const { hours_played, hours_to_beat } = props.game
-  return hours_to_beat ? Math.min(1, hours_played / hours_to_beat) : null
-})
+const progress = computed(() =>
+  toBeat.value ? Math.min(1, props.game.hours_played / toBeat.value) : null,
+)
 
 const isComplete = computed(() => {
   const { achievements } = props.game
@@ -60,7 +63,7 @@ const isComplete = computed(() => {
         <p class="title">{{ game.title }}</p>
         <p class="meta">{{ meta }}</p>
         <div class="actions">
-          <template v-if="isPlaying">
+          <template v-if="isActive">
             <button
               type="button"
               class="quick quick--main"
@@ -70,6 +73,7 @@ const isComplete = computed(() => {
               <Plus aria-hidden="true" /> 1 h
             </button>
             <button
+              v-if="isPlaying"
               type="button"
               class="quick"
               :aria-label="`Marcar ${game.title} como zerado`"
@@ -107,7 +111,7 @@ const isComplete = computed(() => {
       <p class="title">{{ game.title }}</p>
       <p class="meta">
         {{ formatHours(game.hours_played) }}
-        <template v-if="game.hours_to_beat"> de {{ formatHours(game.hours_to_beat) }}</template>
+        <template v-if="toBeat"> de {{ formatHours(toBeat) }}</template>
         · {{ game.platform }}
       </p>
     </div>

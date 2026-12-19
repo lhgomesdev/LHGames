@@ -3,7 +3,7 @@ import type { Game, GameStatus, GameUpdate } from '@/api/types'
 import { useLibrary } from './useLibrary'
 
 const SKIPPED_KEY = 'lhgames:avaliar:pulados'
-const PLAYED_STATUSES: GameStatus[] = ['playing', 'paused', 'finished', 'dropped']
+const PLAYED_STATUSES: GameStatus[] = ['playing', 'paused', 'finished', 'dropped', 'endless']
 
 interface ActionBase {
   gameId: string

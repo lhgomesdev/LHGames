@@ -10,7 +10,7 @@ import { useLibrary } from '@/composables/useLibrary'
 import { useRateDeck } from '@/composables/useRateDeck'
 import { useSteamImport } from '@/composables/useSteamImport'
 import { formatHours, formatNumber, normalize } from '@/lib/format'
-import { isGameStatus, STATUSES } from '@/lib/status'
+import { hoursToBeat, isGameStatus, STATUSES } from '@/lib/status'
 
 const byTitle = (a: Game, b: Game) => a.title.localeCompare(b.title, 'pt-BR')
 
@@ -31,7 +31,7 @@ const SORTS = {
   short: {
     label: 'Mais curtos',
     compare: (a: Game, b: Game) =>
-      (a.hours_to_beat ?? Infinity) - (b.hours_to_beat ?? Infinity) || byTitle(a, b),
+      (hoursToBeat(a) ?? Infinity) - (hoursToBeat(b) ?? Infinity) || byTitle(a, b),
   },
 }
 

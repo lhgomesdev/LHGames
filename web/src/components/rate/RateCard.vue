@@ -4,6 +4,7 @@ import type { Game } from '@/api/types'
 import GameArt from '@/components/game/GameArt.vue'
 import StarRating from '@/components/ui/StarRating.vue'
 import { formatHours } from '@/lib/format'
+import { hoursToBeat } from '@/lib/status'
 import { useSwipe } from './useSwipe'
 import { SWIPES, type Direction, type Verdict } from './verdicts'
 
@@ -28,10 +29,11 @@ const origin = computed(() =>
   [props.game.release_year, props.game.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
 )
 const hours = computed(() => {
-  const { hours_played, hours_to_beat } = props.game
+  const { hours_played } = props.game
+  const toBeat = hoursToBeat(props.game)
   return [
     hours_played > 0 ? `${formatHours(hours_played)} jogadas` : 'Sem horas registradas',
-    hours_to_beat && `${formatHours(hours_to_beat)} para zerar`,
+    toBeat && `${formatHours(toBeat)} para zerar`,
   ]
     .filter(Boolean)
     .join(' · ')

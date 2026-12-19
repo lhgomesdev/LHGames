@@ -17,6 +17,7 @@ class FactorKind(StrEnum):
     MOOD = "mood"
     MOMENTUM = "momentum"
     SESSION = "session"
+    COMPANY = "company"
     REJECTED = "rejected"
 
 
@@ -26,6 +27,7 @@ FACTOR_LABELS = {
     FactorKind.MOOD: "Clima de hoje",
     FactorKind.MOMENTUM: "Já começado",
     FactorKind.SESSION: "Tempo disponível",
+    FactorKind.COMPANY: "Com os amigos",
     FactorKind.REJECTED: "Recusado há pouco",
 }
 
@@ -102,6 +104,8 @@ MOODS = (
     ),
 )
 
+COMPANY_STEMS = ("amig", "galera", "turma", "online", "multiplayer", "coop")
+
 SHORT_SESSION = 45
 LONG_SESSION = 120
 SHORT_GENRES = ("quebra-cabeca", "arcade", "plataforma", "cartas", "corrida")
@@ -111,6 +115,7 @@ TASTE_WEIGHT = 3.0
 MOOD_POINTS = 2.0
 MOMENTUM_POINTS = {GameStatus.PLAYING: 1.5, GameStatus.PAUSED: 0.5}
 SESSION_POINTS = 0.5
+COMPANY_POINTS = 3.0
 REJECTED_POINTS = -1.5
 
 NEGATIONS = {"nao", "nada", "sem", "nem"}
@@ -135,6 +140,11 @@ def positive_factors(ranked: Ranked) -> list[Factor]:
     return sorted(factors, key=lambda factor: -factor.points)
 
 
+def wants_company(mood: str | None) -> bool:
+    """O usuário quer algo online ou com amigos."""
+    return any(word.startswith(COMPANY_STEMS) for word in _wanted_words(mood or ""))
+
+
 def liking(game: Game) -> float:
     """Quanto o usuário gostou do jogo, de -1 a 1. Zero quando não há sinal."""
     value = 0.0 if game.rating is None else (game.rating - 5.5) / 4.5
@@ -152,6 +162,7 @@ def _factors(game: Game, library: Sequence[Game], session: Session) -> list[Fact
         _mood(game, session.mood),
         _momentum(game),
         _session_length(game, session.minutes),
+        _company(game, session.mood),
         Factor(FactorKind.REJECTED, REJECTED_POINTS) if game.id in session.rejected_ids else None,
     )
     return [factor for factor in factors if factor]
@@ -223,11 +234,18 @@ def _momentum(game: Game) -> Factor | None:
     return Factor(FactorKind.MOMENTUM, MOMENTUM_POINTS[GameStatus(game.status)], detail)
 
 
+def _company(game: Game, mood: str | None) -> Factor | None:
+    if game.status != GameStatus.ENDLESS or not wants_company(mood):
+        return None
+    return Factor(FactorKind.COMPANY, COMPANY_POINTS, "é pra jogar com os amigos")
+
+
 def _session_length(game: Game, minutes: int | None) -> Factor | None:
     """Só dá bônus: um jogo longo também pode ser jogado em sessões curtas."""
     if minutes is None:
         return None
-    if game.hours_to_beat and 0 < (game.hours_to_beat - game.hours_played) * 60 <= minutes:
+    can_finish = game.status != GameStatus.ENDLESS and game.hours_to_beat
+    if can_finish and 0 < (game.hours_to_beat - game.hours_played) * 60 <= minutes:
         detail = "dá pra terminar ainda hoje"
     elif minutes <= SHORT_SESSION and _has_genre(game, SHORT_GENRES):
         detail = "funciona bem em sessão curta"

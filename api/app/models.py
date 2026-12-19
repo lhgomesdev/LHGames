@@ -23,6 +23,7 @@ class GameStatus(StrEnum):
     PAUSED = "paused"
     FINISHED = "finished"
     DROPPED = "dropped"
+    ENDLESS = "endless"  # online ou para jogar com amigos: não se zera
 
 
 class ProposalKind(StrEnum):

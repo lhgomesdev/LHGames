@@ -7,6 +7,7 @@ import { useDevMode } from '@/composables/useDevMode'
 import { useGameModal } from '@/composables/useGameModal'
 import { usePlayNext } from '@/composables/usePlayNext'
 import { formatHours } from '@/lib/format'
+import { hoursToBeat } from '@/lib/status'
 import PlayNextTracePanel from './PlayNextTracePanel.vue'
 
 const props = defineProps<{ recommendation: Recommendation }>()
@@ -19,11 +20,12 @@ const accepting = ref(false)
 const trace = computed(() => (devMode.value ? props.recommendation.trace : null))
 
 const meta = computed(() => {
-  const { platform, genres, hours_to_beat } = props.recommendation.game
+  const { platform, genres } = props.recommendation.game
+  const toBeat = hoursToBeat(props.recommendation.game)
   return [
     platform,
     genres.slice(0, 2).join(', '),
-    hours_to_beat && `${formatHours(hours_to_beat)} para zerar`,
+    toBeat && `${formatHours(toBeat)} para zerar`,
   ]
     .filter(Boolean)
     .join(' · ')

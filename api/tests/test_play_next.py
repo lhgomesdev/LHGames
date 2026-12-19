@@ -58,6 +58,13 @@ def test_only_playable_games_and_exclusions(client, add):
     assert ask(client, exclude_ids=[str(paused.id)]).status_code == 404
 
 
+def test_endless_games_only_enter_when_asking_for_company(client, add):
+    add("Counter-Strike 2", status="endless", rating=10)
+    add("Portal 2", status="playing")
+    assert ask(client).json()["game"]["title"] == "Portal 2"
+    assert ask(client, mood="Com amigos").json()["game"]["title"] == "Counter-Strike 2"
+
+
 def test_ai_pick_keeps_only_known_ids(client, db, add, monkeypatch):
     fake = fake_llm.install(monkeypatch)
     hades = add("Hades", status="finished", rating=10)

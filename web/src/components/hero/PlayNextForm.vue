@@ -9,7 +9,7 @@ const TIMES = [
   { minutes: 120, label: '2h' },
   { minutes: null, label: 'Sem pressa' },
 ]
-const MOODS = ['Relaxar', 'História', 'Desafio', 'Algo rápido']
+const MOODS = ['Relaxar', 'História', 'Desafio', 'Algo rápido', 'Com amigos']
 
 const { minutes, mood, moodDetails, asking, error, ask } = usePlayNext()
 </script>

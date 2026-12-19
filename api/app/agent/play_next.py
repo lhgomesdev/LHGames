@@ -83,7 +83,9 @@ class AiAnswer:
 def recommend(db: Session, request: PlayNextIn) -> RecommendationOut:
     games = library.list_games(db)
     excluded = set(request.exclude_ids)
-    candidates = [game for game in games if game.status in PLAYABLE and game.id not in excluded]
+    # Os sem fim estão sempre à mão; sugerir um deles só ajuda quem quer companhia.
+    playable = PLAYABLE | {GameStatus.ENDLESS} if ranking.wants_company(request.mood) else PLAYABLE
+    candidates = [game for game in games if game.status in playable and game.id not in excluded]
     if not candidates:
         raise NoCandidates
 

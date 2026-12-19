@@ -121,6 +121,7 @@ def test_stats(client, add):
         "paused": 0,
         "finished": 1,
         "dropped": 1,
+        "endless": 0,
     }
     assert (stats["hours_played"], stats["backlog_hours"]) == (68, 100)
     assert stats["average_rating"] == 8.5

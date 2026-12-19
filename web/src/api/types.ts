@@ -1,6 +1,13 @@
 // Contrato com a API. Espelha os schemas Pydantic de api/app/*/schemas.py.
 
-export type GameStatus = 'wishlist' | 'backlog' | 'playing' | 'paused' | 'finished' | 'dropped'
+export type GameStatus =
+  | 'wishlist'
+  | 'backlog'
+  | 'playing'
+  | 'paused'
+  | 'finished'
+  | 'dropped'
+  | 'endless' // online ou para jogar com amigos: não se zera
 
 export interface GameCreate {
   title: string

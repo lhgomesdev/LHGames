@@ -9,6 +9,7 @@ import { useGameModal } from '@/composables/useGameModal'
 import { useLibrary } from '@/composables/useLibrary'
 import { useToasts } from '@/composables/useToasts'
 import { formatDate, formatHours, formatNumber } from '@/lib/format'
+import { hoursToBeat } from '@/lib/status'
 import GameArt from './GameArt.vue'
 import NotesField from './NotesField.vue'
 import PlatformField from './PlatformField.vue'
@@ -23,11 +24,12 @@ const { notify } = useToasts()
 const platformDraft = ref(props.game.platform)
 
 const facts = computed(() => {
-  const { release_year, genres, hours_to_beat, started_at, finished_at } = props.game
+  const { release_year, genres, started_at, finished_at } = props.game
+  const toBeat = hoursToBeat(props.game)
   return [
     release_year,
     genres.join(', '),
-    hours_to_beat && `${formatHours(hours_to_beat)} para zerar`,
+    toBeat && `${formatHours(toBeat)} para zerar`,
     started_at && `Começou em ${formatDate(started_at)}`,
     finished_at && `Zerou em ${formatDate(finished_at)}`,
   ].filter(Boolean)

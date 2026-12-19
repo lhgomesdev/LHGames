@@ -30,6 +30,7 @@ const rows = computed(() => {
         .filter((game) => game.hours_to_beat !== null && game.hours_to_beat <= QUICK_FINISH_HOURS)
         .sort((a, b) => a.hours_to_beat! - b.hours_to_beat!),
     },
+    { title: 'Sem fim', games: withStatus('endless') },
     { title: 'Lista de desejos', games: withStatus('wishlist') },
     { title: 'Zerados', games: withStatus('finished') },
     { title: 'Pausados e largados', games: withStatus('paused', 'dropped') },

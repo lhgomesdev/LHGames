@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from app.agent.ranking import FactorKind, Session, explain, rank
+from app.agent.ranking import FactorKind, Session, explain, rank, wants_company
 from app.models import Game
 
 
@@ -106,3 +106,23 @@ def test_explain_without_positive_factors():
 def test_ties_are_deterministic():
     candidates = [game("B"), game("A"), game("C")]
     assert titles(rank(candidates, [], Session())) == ["A", "B", "C"]
+
+
+@pytest.mark.parametrize(
+    ("mood", "expected"),
+    [
+        ("Com amigos", True),
+        ("algo online com a galera", True),
+        ("nada online hoje", False),
+        ("relaxar", False),
+        (None, False),
+    ],
+)
+def test_wants_company(mood, expected):
+    assert wants_company(mood) is expected
+
+
+def test_endless_game_is_never_about_to_be_finished():
+    almost = {"hours": 10, "played": 9.5}
+    ranked = rank([game("CS2", status="endless", **almost)], [], Session(minutes=60))
+    assert FactorKind.SESSION not in kinds(ranked[0])

@@ -45,12 +45,12 @@ async function accept() {
   const current = recommendation.value
   if (!current) return
   const status = library.games.value.find((game) => game.id === current.game.id)?.status
-  if (status !== 'playing' && !(await library.updateGame(current.game.id, { status: 'playing' }))) {
-    return
-  }
+  const isEndless = status === 'endless'
+  const isReady = status === 'playing' || isEndless
+  if (!isReady && !(await library.updateGame(current.game.id, { status: 'playing' }))) return
   sendFeedback(current.id, true)
   reset()
-  notify(`Bom jogo! ${current.game.title} está em Continuar jogando.`)
+  notify(isEndless ? 'Bom jogo!' : `Bom jogo! ${current.game.title} está em Continuar jogando.`)
 }
 
 async function reject() {

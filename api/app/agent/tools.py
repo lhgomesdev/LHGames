@@ -50,7 +50,10 @@ class ProposeAddGame(BaseModel):
         max_length=80,
         description="Plataforma que o usuário disse ter, como aparece no catálogo. Nunca chute",
     )
-    status: GameStatus = Field(description="Use backlog se ele já tem e ainda não jogou")
+    status: GameStatus = Field(
+        description="Use backlog se ele já tem e ainda não jogou. endless (sem fim) é para jogo "
+        "online ou de jogar com amigos, que não se zera"
+    )
     hours_played: float | None = Field(default=None, ge=0)
     rating: int | None = Field(
         default=None,
@@ -65,7 +68,8 @@ class ProposeUpdateGame(BaseModel):
     game_id: uuid.UUID = Field(description="Id vindo de search_library")
     changes: GameUpdate = Field(
         description="Só os campos que mudam. hours_played é o total. rating vai de 1 a 10, o dobro "
-        "das estrelas do app (4,5 estrelas = 9); null apaga a nota"
+        "das estrelas do app (4,5 estrelas = 9); null apaga a nota. O status endless é o sem fim: "
+        "jogo online ou de jogar com amigos, que não se zera"
     )
 
 
@@ -247,7 +251,7 @@ def describe_game(game: Game) -> dict[str, Any]:
         "platform": game.platform,
         "status": game.status,
         "genres": game.genres,
-        "hours_to_beat": game.hours_to_beat,
+        "hours_to_beat": None if game.status == GameStatus.ENDLESS else game.hours_to_beat,
         "hours_played": game.hours_played,
         "stars": game.rating and game.rating / 2,  # de 5, como o usuário vê
         "notes": game.notes[:TEXT_LIMIT],

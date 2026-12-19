@@ -25,7 +25,7 @@ const OPTIONS = STATUSES.filter(({ value }) => value !== 'wishlist')
 <style scoped>
 .status {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   border: 1px solid var(--line);
   border-radius: 10px;
 }

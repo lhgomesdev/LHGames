@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import psycopg
@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     Float,
     Integer,
     String,
@@ -81,6 +82,8 @@ def sample_value(column, index):
         return uuid.UUID(int=index)
     if isinstance(kind, UtcDateTime):
         return datetime(2026, 2, 28, 23, 59, 59, 123456, tzinfo=UTC) + timedelta(days=index)
+    if isinstance(kind, Date):
+        return date(2026, 12, 31) + timedelta(days=index)
     if isinstance(kind, JSON):
         return {"ação": [1, 0.1, None, True, "日本"], "vazio": {}}
     if isinstance(kind, Boolean):
@@ -162,6 +165,24 @@ def test_restores_backup_from_older_schema(tmp_path, source, folder):
     with target.connect() as connection:
         assert connection.scalar(text("SELECT reason FROM recommendations")) == "r"
     target.dispose()
+
+
+def test_restores_backup_from_before_the_spending_tables(tmp_path, folder):
+    engines = [make_engine(tmp_path / f"{name}.db", "0004") for name in ("antes", "depois")]
+    for engine in engines:
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE purchases"))
+            connection.execute(text("DROP TABLE spending_limit"))
+    old, new = engines
+    with Session(old) as db:
+        seed(db)
+
+    restore.restore(new, Base.metadata, backup.read_backup(save(old, folder)))
+
+    with new.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(Game)) == 18
+    for engine in engines:
+        engine.dispose()
 
 
 def test_fails_when_database_has_unknown_column(source, folder):

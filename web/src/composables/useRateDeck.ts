@@ -1,5 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { Game, GameStatus, GameUpdate } from '@/api/types'
+import { readStoredIds, storeIds } from '@/lib/storedIds'
 import { useLibrary } from './useLibrary'
 
 const SKIPPED_KEY = 'lhgames:avaliar:pulados'
@@ -19,21 +20,12 @@ const { games, updateGame } = useLibrary()
 const queue = ref<string[]>([])
 /** O que foi feito nesta visita, do mais antigo ao mais novo. */
 const history = shallowRef<RateAction[]>([])
-const skipped = ref<string[]>(readSkipped())
+const skipped = ref(readStoredIds(SKIPPED_KEY))
 /** Texto digitado que o servidor ainda não aceitou. Sobrevive a uma falha e à troca de tela. */
 const drafts = reactive(new Map<string, string>())
 const savesInFlight = ref(0)
 
-watch(skipped, (ids) => localStorage.setItem(SKIPPED_KEY, JSON.stringify(ids)))
-
-function readSkipped(): string[] {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(SKIPPED_KEY) ?? '[]')
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
+watch(skipped, (ids) => storeIds(SKIPPED_KEY, ids))
 
 const findGame = (id: string) => games.value.find((game) => game.id === id)
 

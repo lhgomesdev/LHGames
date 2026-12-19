@@ -25,6 +25,18 @@ export const router = createRouter({
       meta: { title: 'Avaliar' },
     },
     {
+      path: '/gastos',
+      name: 'spending',
+      component: () => import('@/views/SpendingView.vue'),
+      meta: { title: 'Gastos' },
+    },
+    {
+      path: '/gastos/preencher',
+      name: 'fill-prices',
+      component: () => import('@/views/FillPricesView.vue'),
+      meta: { title: 'Preencher valores' },
+    },
+    {
       path: '/chat',
       name: 'chat',
       component: () => import('@/views/ChatView.vue'),

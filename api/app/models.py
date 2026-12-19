@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -35,6 +35,14 @@ class ProposalStatus(StrEnum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     DISMISSED = "dismissed"
+
+
+class PurchaseKind(StrEnum):
+    GAME = "game"
+    DLC = "dlc"
+    MICROTRANSACTION = "microtransaction"
+    SUBSCRIPTION = "subscription"
+    OTHER = "other"
 
 
 class Game(Base):
@@ -82,6 +90,36 @@ class SteamSync(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, default=1)
     synced_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class Purchase(Base):
+    """Um gasto, em centavos de real. Zero é de graça; jogo sem compra é valor não informado."""
+
+    __tablename__ = "purchases"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    game_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("games.id", ondelete="SET NULL"), index=True
+    )
+    # Cópia do nome: o gasto continua legível depois que o jogo sai da biblioteca.
+    title: Mapped[str] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(20), default=PurchaseKind.GAME)
+    amount_cents: Mapped[int]
+    platform: Mapped[str | None] = mapped_column(String(80))
+    store: Mapped[str | None] = mapped_column(String(80))
+    purchased_on: Mapped[date | None]
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now, onupdate=now)
+
+
+class SpendingLimit(Base):
+    """Linha única (id 1) com o limite mensal. Sem linha, não há limite."""
+
+    __tablename__ = "spending_limit"
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    monthly_cents: Mapped[int]
 
 
 class CatalogCache(Base):

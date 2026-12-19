@@ -10,7 +10,10 @@ import type {
   Memory,
   PlayNextRequest,
   Proposal,
+  Purchase,
+  PurchaseData,
   Recommendation,
+  Spending,
   SteamGame,
   SteamImportResult,
   SteamSyncResult,
@@ -34,6 +37,16 @@ export const api = {
     import: (games: { steam_app_id: number; status: GameStatus }[]) =>
       request<SteamImportResult>('/steam/import', { method: 'POST', body: { games } }),
     sync: () => request<SteamSyncResult>('/steam/sync', { method: 'POST' }),
+  },
+  spending: {
+    get: () => request<Spending>('/spending'),
+    add: (body: PurchaseData) =>
+      request<Purchase>('/spending/purchases', { method: 'POST', body }),
+    replace: (id: string, body: PurchaseData) =>
+      request<Purchase>(`/spending/purchases/${id}`, { method: 'PUT', body }),
+    remove: (id: string) => request<void>(`/spending/purchases/${id}`, { method: 'DELETE' }),
+    setLimit: (monthly_limit_cents: number | null) =>
+      request<void>('/spending/limit', { method: 'PUT', body: { monthly_limit_cents } }),
   },
   memories: {
     list: () => request<Memory[]>('/memories'),

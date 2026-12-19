@@ -3,7 +3,7 @@
 import argparse
 import sys
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +11,7 @@ from sqlalchemy import (
     JSON,
     Column,
     Connection,
+    Date,
     DateTime,
     Engine,
     MetaData,
@@ -91,6 +92,8 @@ def decode(item: Column, value: Any) -> Any:
         return uuid.UUID(value)
     if isinstance(getattr(item.type, "impl_instance", item.type), DateTime):
         return datetime.fromisoformat(value)
+    if isinstance(item.type, Date):
+        return date.fromisoformat(value)
     return value
 
 

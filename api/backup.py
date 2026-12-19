@@ -12,7 +12,7 @@ import uuid
 import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -155,7 +155,7 @@ def encode(column: Column, value: Any) -> Any:
         return {"json": json.loads(value)}
     if isinstance(value, uuid.UUID):
         return str(value)
-    if isinstance(value, datetime):
+    if isinstance(value, date):  # inclui datetime
         return value.isoformat()
     return value
 

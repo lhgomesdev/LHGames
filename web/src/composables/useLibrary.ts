@@ -21,36 +21,72 @@ interface PendingEdits {
 }
 const pendingEdits = new Map<string, PendingEdits>()
 
+/**
+ * Uma lista pedida antes de uma mudança chega velha e desfaria o que está na tela.
+ * `revision` conta as mudanças; `pendingWrites` são as que a API ainda não respondeu.
+ */
+let revision = 0
+const pendingWrites = new Set<Promise<unknown>>()
+
 const { notifyError } = useToasts()
+
+function trackWrite<T>(write: Promise<T>): Promise<T> {
+  revision++
+  pendingWrites.add(write)
+  const forget = () => pendingWrites.delete(write)
+  write.then(forget, forget)
+  return write
+}
 
 function replaceGame(game: Game) {
   games.value = games.value.map((current) => (current.id === game.id ? game : current))
 }
 
-async function fetchGames() {
+async function fetchLatest(): Promise<Game[]> {
+  for (;;) {
+    await Promise.allSettled(pendingWrites)
+    const requested = revision
+    const latest = await api.games.list()
+    if (revision === requested) return latest
+  }
+}
+
+/** Mantém o objeto dos jogos que não mudaram, para a tela redesenhar só os outros. */
+function reuseUnchanged(latest: Game[]): Game[] {
+  const current = new Map(games.value.map((game) => [game.id, game]))
+  return latest.map((game) => {
+    const known = current.get(game.id)
+    return known && JSON.stringify(known) === JSON.stringify(game) ? known : game
+  })
+}
+
+async function fetchGames(silent: boolean) {
   if (state.value === 'error') state.value = 'loading'
   try {
-    games.value = await api.games.list()
+    games.value = reuseUnchanged(await fetchLatest())
     state.value = 'ready'
   } catch (cause) {
     error.value = errorMessage(cause)
     // Uma atualização que falha não deve apagar o que já está na tela.
     if (state.value !== 'ready') state.value = 'error'
-    else notifyError(error.value)
+    else if (!silent) notifyError(error.value)
   }
 }
 
-function refresh(): Promise<void> {
-  loading ??= fetchGames().finally(() => (loading = null))
+/** Com `silent`, uma falha não vira aviso se já houver jogos na tela. */
+function refresh({ silent = false } = {}): Promise<void> {
+  // Quem chama quer ver o que acabou de mudar: uma busca já em andamento precisa recomeçar.
+  revision++
+  loading ??= fetchGames(silent).finally(() => (loading = null))
   return loading
 }
 
 async function ensureLoaded() {
-  if (state.value !== 'ready') await refresh()
+  if (state.value !== 'ready') await (loading ?? refresh())
 }
 
 async function createGame(data: GameCreate): Promise<Game> {
-  const game = await api.games.create(data)
+  const game = await trackWrite(api.games.create(data))
   games.value = [game, ...games.value]
   return game
 }
@@ -78,7 +114,7 @@ async function updateGame(id: string, changes: GameUpdate): Promise<boolean> {
       replaceGame(edits.confirmed)
     }
   })
-  await edits.tail
+  await trackWrite(edits.tail)
   return saved
 }
 
@@ -88,7 +124,7 @@ async function removeGame(id: string): Promise<boolean> {
   if (!game) return false
   games.value = games.value.filter((item) => item.id !== id)
   try {
-    await api.games.remove(id)
+    await trackWrite(api.games.remove(id))
     return true
   } catch (cause) {
     const restored = [...games.value]

@@ -2,7 +2,9 @@
 import { Minus, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { Game } from '@/api/types'
+import AchievementsSection from '@/components/achievements/AchievementsSection.vue'
 import ConfirmButton from '@/components/ui/ConfirmButton.vue'
+import StarRating, { starsLabel } from '@/components/ui/StarRating.vue'
 import { useGameModal } from '@/composables/useGameModal'
 import { useLibrary } from '@/composables/useLibrary'
 import { useToasts } from '@/composables/useToasts'
@@ -90,6 +92,7 @@ async function remove() {
       <div role="group" aria-labelledby="rating-label" class="rating-field">
         <p id="rating-label" class="label">
           Sua nota
+          <span v-if="game.rating" class="stars-value">{{ starsLabel(game.rating) }}</span>
           <button
             v-if="game.rating"
             type="button"
@@ -99,19 +102,11 @@ async function remove() {
             Limpar
           </button>
         </p>
-        <div class="rating">
-          <button
-            v-for="value in 10"
-            :key="value"
-            type="button"
-            :class="{ filled: game.rating && value <= game.rating }"
-            :aria-pressed="game.rating === value"
-            :aria-label="`Nota ${value}`"
-            @click="updateGame(game.id, { rating: value })"
-          >
-            {{ value }}
-          </button>
-        </div>
+        <StarRating
+          :model-value="game.rating"
+          label="Sua nota"
+          @update:model-value="updateGame(game.id, { rating: $event })"
+        />
       </div>
 
       <div>
@@ -152,6 +147,12 @@ async function remove() {
     </div>
 
     <NotesField :game="game" />
+
+    <AchievementsSection
+      v-if="game.achievements"
+      :game-id="game.id"
+      :count="game.achievements"
+    />
 
     <footer>
       <ConfirmButton
@@ -239,30 +240,10 @@ h2 {
   grid-column: 1 / -1;
 }
 
-.rating {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
-}
-
-.rating button {
-  height: 44px;
-  border-radius: 4px;
-  background: var(--surface-raised);
+.stars-value {
+  margin-left: 8px;
   color: var(--text-muted);
-  font-weight: 650;
-  transition: background-color 0.15s;
-}
-
-.rating button:hover {
-  background: #343941;
-  color: var(--text);
-}
-
-.rating .filled,
-.rating .filled:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
+  font-weight: 500;
 }
 
 .clear {

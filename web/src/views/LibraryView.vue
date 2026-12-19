@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Plus, Search } from '@lucide/vue'
+import { Download, Plus, Search, Star } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Game, GameStatus } from '@/api/types'
@@ -7,6 +7,7 @@ import GameCard from '@/components/game/GameCard.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useLibrary } from '@/composables/useLibrary'
+import { useRateDeck } from '@/composables/useRateDeck'
 import { useSteamImport } from '@/composables/useSteamImport'
 import { formatHours, formatNumber, normalize } from '@/lib/format'
 import { isGameStatus, STATUSES } from '@/lib/status'
@@ -39,6 +40,7 @@ const router = useRouter()
 const { games, state, error, ensureLoaded, refresh } = useLibrary()
 const { openAddGame } = useAddGame()
 const { isAvailable, openSteamImport } = useSteamImport()
+const { unrated } = useRateDeck()
 
 const search = ref('')
 const sort = ref<keyof typeof SORTS>('recent')
@@ -72,7 +74,7 @@ const stats = computed(() => {
     `${games.value.length} ${games.value.length === 1 ? 'jogo' : 'jogos'}`,
     `${formatHours(played)} jogadas`,
     backlog > 0 && `${formatHours(backlog)} de backlog`,
-    ratings.length > 0 && `nota média ${formatNumber(average)}`,
+    ratings.length > 0 && `média de ${formatNumber(Math.round(average * 5) / 10)} estrelas`,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -137,9 +139,14 @@ void ensureLoaded()
         <select v-model="sort" class="field sort" aria-label="Ordenar por">
           <option v-for="({ label }, key) in SORTS" :key="key" :value="key">{{ label }}</option>
         </select>
-        <button v-if="isAvailable" type="button" class="btn steam" @click="openSteamImport">
-          <Download aria-hidden="true" /> Importar da Steam
-        </button>
+        <div class="shortcuts">
+          <RouterLink v-if="unrated.length" to="/avaliar" class="btn">
+            <Star aria-hidden="true" /> Avaliar jogos
+          </RouterLink>
+          <button v-if="isAvailable" type="button" class="btn" @click="openSteamImport">
+            <Download aria-hidden="true" /> Importar da Steam
+          </button>
+        </div>
       </div>
 
       <div class="filters" role="group" aria-label="Filtrar por status">
@@ -205,7 +212,10 @@ void ensureLoaded()
   width: auto;
 }
 
-.steam {
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-left: auto;
 }
 
@@ -251,8 +261,12 @@ void ensureLoaded()
     width: 100%;
   }
 
-  .steam {
+  .shortcuts {
     margin-left: 0;
+  }
+
+  .shortcuts .btn {
+    flex: 1 0 auto;
   }
 }
 </style>

@@ -8,6 +8,7 @@ import BaseDialog from '@/components/ui/BaseDialog.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useLibrary } from '@/composables/useLibrary'
 import { useSteamImport } from '@/composables/useSteamImport'
+import { useSteamSync } from '@/composables/useSteamSync'
 import { useToasts } from '@/composables/useToasts'
 import { normalize } from '@/lib/format'
 import SteamGameRow from './SteamGameRow.vue'
@@ -15,6 +16,7 @@ import SteamGameRow from './SteamGameRow.vue'
 const { closeSteamImport } = useSteamImport()
 const { refresh } = useLibrary()
 const { notify } = useToasts()
+const { lastSyncedAt } = useSteamSync()
 
 const games = shallowRef<SteamGame[]>([])
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -42,6 +44,11 @@ const sections = computed(() =>
       games: visible.value.filter((game) => game.library_game),
     },
   ].filter((section) => section.games.length > 0),
+)
+const syncedLabel = computed(
+  () =>
+    lastSyncedAt.value &&
+    new Date(lastSyncedAt.value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }),
 )
 const catalogMissing = computed(() => games.value.every((game) => game.igdb_id === null))
 const countLabel = computed(() => {
@@ -138,6 +145,9 @@ void load()
       />
 
       <template v-else>
+        <p v-if="syncedLabel" class="notice muted">
+          Horas e conquistas sincronizam sozinhas. Última vez: {{ syncedLabel }}.
+        </p>
         <p v-if="catalogMissing" class="notice muted">
           O catálogo não reconheceu nenhum jogo agora. Tente mais tarde para importar com gêneros e
           duração.

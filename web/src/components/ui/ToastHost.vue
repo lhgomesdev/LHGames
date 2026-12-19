@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { CircleAlert, X } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 import { useToasts, type Toast } from '@/composables/useToasts'
 
 const { toasts, dismissToast } = useToasts()
+const route = useRoute()
 
 function runAction(toast: Toast) {
   toast.action?.run()
@@ -11,7 +13,8 @@ function runAction(toast: Toast) {
 </script>
 
 <template>
-  <div class="host" role="status" aria-live="polite">
+  <!-- Em Avaliar os botões ficam embaixo, então os avisos vão para o topo. -->
+  <div class="host" :class="{ top: route.name === 'rate' }" role="status" aria-live="polite">
     <TransitionGroup name="toast">
       <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.kind">
         <CircleAlert v-if="toast.kind === 'error'" class="alert" aria-hidden="true" />
@@ -44,6 +47,11 @@ function runAction(toast: Toast) {
   gap: 8px;
   padding-inline: 16px;
   pointer-events: none;
+}
+
+.host.top {
+  top: calc(var(--nav-height) + 8px);
+  bottom: auto;
 }
 
 .toast {

@@ -19,6 +19,12 @@ export const router = createRouter({
       meta: { title: 'Biblioteca' },
     },
     {
+      path: '/avaliar',
+      name: 'rate',
+      component: () => import('@/views/RateView.vue'),
+      meta: { title: 'Avaliar' },
+    },
+    {
       path: '/chat',
       name: 'chat',
       component: () => import('@/views/ChatView.vue'),

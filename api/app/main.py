@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.achievements.router import router as achievements_router
 from app.agent import llm
 from app.agent.router import router as agent_router
 from app.auth import require_owner
@@ -30,7 +31,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (library_router, catalog_router, memory_router, agent_router, steam_router):
+for router in (
+    library_router,
+    achievements_router,
+    catalog_router,
+    memory_router,
+    agent_router,
+    steam_router,
+):
     app.include_router(router, prefix="/api", dependencies=[Depends(require_owner)])
 
 

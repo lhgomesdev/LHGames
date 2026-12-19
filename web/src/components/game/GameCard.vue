@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Info, Play, Plus, Trophy } from '@lucide/vue'
+import { Info, Medal, Play, Plus, Trophy } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Game } from '@/api/types'
+import { starsLabel } from '@/components/ui/StarRating.vue'
 import { useGameModal } from '@/composables/useGameModal'
 import { useLibrary } from '@/composables/useLibrary'
 import { formatHours } from '@/lib/format'
@@ -20,7 +21,7 @@ const meta = computed(() => {
     platform,
     isPlaying.value || !hours_to_beat ? null : `${formatHours(hours_to_beat)} para zerar`,
     isPlaying.value ? `${formatHours(hours_played)} jogadas` : null,
-    rating ? `Nota ${rating}` : null,
+    rating ? starsLabel(rating) : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -29,6 +30,11 @@ const meta = computed(() => {
 const progress = computed(() => {
   const { hours_played, hours_to_beat } = props.game
   return hours_to_beat ? Math.min(1, hours_played / hours_to_beat) : null
+})
+
+const isComplete = computed(() => {
+  const { achievements } = props.game
+  return achievements !== null && achievements.unlocked >= achievements.total
 })
 </script>
 
@@ -47,6 +53,9 @@ const progress = computed(() => {
         :aria-label="`${game.title}: ver detalhes`"
         @click="openGame(game.id)"
       />
+      <span v-if="isComplete" class="complete" role="img" aria-label="Todas as conquistas">
+        <Medal aria-hidden="true" />
+      </span>
       <div class="overlay">
         <p class="title">{{ game.title }}</p>
         <p class="meta">{{ meta }}</p>
@@ -135,6 +144,24 @@ const progress = computed(() => {
 .open:focus-visible {
   outline-offset: -3px;
   outline-width: 3px;
+}
+
+.complete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgb(var(--bg-rgb) / 0.78);
+  color: var(--accent);
+}
+
+.complete svg {
+  width: 15px;
+  height: 15px;
 }
 
 .overlay {

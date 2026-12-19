@@ -12,6 +12,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useGameModal } from '@/composables/useGameModal'
 import { useServer } from '@/composables/useServer'
 import { useSteamImport } from '@/composables/useSteamImport'
+import { useSteamSync } from '@/composables/useSteamSync'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,7 +20,8 @@ const { isDown } = useServer()
 const { session } = useAuth()
 const { openGameId } = useGameModal()
 const { isOpen: isAddOpen } = useAddGame()
-const { isOpen: isSteamOpen } = useSteamImport()
+const { isOpen: isSteamOpen, isAvailable: hasSteam } = useSteamImport()
+const { syncSteam } = useSteamSync()
 
 const isApp = computed(() => Boolean(route.name) && route.name !== 'login')
 const isDialogOpen = computed(
@@ -28,6 +30,14 @@ const isDialogOpen = computed(
     !isDown.value &&
     (openGameId.value !== null || isAddOpen.value || isSteamOpen.value),
 )
+
+// Fora do login o roteador já garantiu a sessão, e `hasSteam` só vale com o servidor de pé.
+const canSync = computed(() => isApp.value && hasSteam.value)
+function syncWhenVisible() {
+  if (canSync.value && !document.hidden) void syncSteam()
+}
+watch(canSync, syncWhenVisible, { immediate: true })
+document.addEventListener('visibilitychange', syncWhenVisible)
 
 watch(session, (current) => {
   if (!current && isApp.value) {

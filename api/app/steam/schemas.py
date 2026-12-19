@@ -40,3 +40,9 @@ class SteamImport(BaseModel):
 class SteamImportResult(BaseModel):
     added: int
     updated: int
+
+
+class SteamSyncResult(BaseModel):
+    synced: bool
+    updated: int
+    synced_at: datetime

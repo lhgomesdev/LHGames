@@ -235,7 +235,7 @@ SPECS = [tool.spec(name) for name, tool in TOOLS.items()]
 
 
 def describe_game(game: Game) -> dict[str, Any]:
-    return {
+    description = {
         "id": str(game.id),
         "title": game.title,
         "platform": game.platform,
@@ -246,6 +246,9 @@ def describe_game(game: Game) -> dict[str, Any]:
         "rating": game.rating,
         "notes": game.notes[:TEXT_LIMIT],
     }
+    if game.achievements:
+        description["achievements"] = "{unlocked}/{total}".format(**game.achievements)
+    return description
 
 
 def _describe_catalog(game: CatalogGame) -> dict[str, Any]:

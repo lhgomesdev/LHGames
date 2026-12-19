@@ -1,5 +1,6 @@
 import { request } from './client'
 import type {
+  Achievement,
   CatalogGame,
   ChatMessage,
   Game,
@@ -12,6 +13,7 @@ import type {
   Recommendation,
   SteamGame,
   SteamImportResult,
+  SteamSyncResult,
 } from './types'
 
 export const api = {
@@ -21,6 +23,7 @@ export const api = {
     update: (id: string, body: GameUpdate) =>
       request<Game>(`/games/${id}`, { method: 'PATCH', body }),
     remove: (id: string) => request<void>(`/games/${id}`, { method: 'DELETE' }),
+    achievements: (id: string) => request<Achievement[]>(`/games/${id}/achievements`),
   },
   catalog: {
     search: (q: string, signal: AbortSignal) =>
@@ -30,6 +33,7 @@ export const api = {
     games: () => request<SteamGame[]>('/steam/games'),
     import: (games: { steam_app_id: number; status: GameStatus }[]) =>
       request<SteamImportResult>('/steam/import', { method: 'POST', body: { games } }),
+    sync: () => request<SteamSyncResult>('/steam/sync', { method: 'POST' }),
   },
   memories: {
     list: () => request<Memory[]>('/memories'),

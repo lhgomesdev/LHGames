@@ -66,8 +66,9 @@ confidencial, e preencha `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
 A chave precisa ser da mesma conta do `STEAM_ID`. Assim, a privacidade de jogos pode ficar em
 "Privada".
 
-O botão "Importar da Steam" aparece na Biblioteca e em Adicionar. Importar de novo só atualiza as
-horas: status, nota e anotações não mudam.
+O botão "Importar da Steam" aparece na Biblioteca e em Adicionar. Depois, horas e conquistas dos
+jogos importados se atualizam ao abrir o app, no máximo a cada 6 horas. Status, nota e anotações
+não mudam.
 
 ### Modelo de IA
 
@@ -122,7 +123,8 @@ web/  Vue 3 + TypeScript
 api/  FastAPI
   app/library   jogos, status, horas e notas
   app/catalog   busca na IGDB, com cache no banco
-  app/steam     importação de jogos e horas da Steam
+  app/steam     importação e sincronização de horas com a Steam
+  app/achievements  conquistas da Steam
   app/memory    memórias sobre o seu gosto
   app/agent     chat, propostas e recomendação
 ```

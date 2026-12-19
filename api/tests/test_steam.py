@@ -3,12 +3,14 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import event
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.orm import Session
 
 from app.catalog.schemas import CatalogGame
-from app.models import Game, GameStatus, now
+from app.db import Base
+from app.models import Game, GameStatus, SteamSync, now
 from app.steam import service
-from app.steam.client import OwnedGame, SteamClient
+from app.steam.client import OwnedGame, SteamAccessDenied, SteamClient, SteamUnavailable
 
 KEY = "chave-secreta"
 PC = "PC (Microsoft Windows)"
@@ -55,6 +57,29 @@ class FakeCatalog:
         if self.down:
             raise service.catalog.CatalogUnavailable
         return {app_id: game for app_id, game in self.matches.items() if app_id in steam_ids}
+
+
+class FakeAchievements:
+    """Marca 1 de 10 em todo jogo vinculado e, se houver `error`, falha depois de gravar."""
+
+    def __init__(self):
+        self.error: Exception | None = None
+        self.calls = 0
+
+    def __call__(self, db, client):
+        self.calls += 1
+        for game in db.scalars(select(Game).where(Game.steam_app_id.is_not(None))):
+            game.achievements_unlocked, game.achievements_total = 1, 10
+        db.flush()
+        if self.error:
+            raise self.error
+
+
+@pytest.fixture(autouse=True)
+def achievements(monkeypatch):
+    fake = FakeAchievements()
+    monkeypatch.setattr(service.achievements, "refresh_counts", fake)
+    return fake
 
 
 @pytest.fixture
@@ -248,6 +273,7 @@ def test_private_profile_explains_what_to_do(client, steam, catalog):
     response = client.get("/api/steam/games")
 
     assert response.status_code == 502
+    assert "mesma conta" in response.json()["detail"]
     assert "Detalhes dos jogos" in response.json()["detail"]
 
 
@@ -282,3 +308,173 @@ def test_key_is_not_logged_on_success(client, steam, catalog, caplog):
 
     assert client.get("/api/steam/games").status_code == 200
     assert KEY not in caplog.text
+
+
+LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def sync(client) -> dict:
+    response = client.post("/api/steam/sync")
+    assert response.status_code == 200
+    return response.json()
+
+
+def last_sync(db) -> datetime | None:
+    return db.scalar(select(SteamSync.synced_at))
+
+
+def set_last_sync(db, ago: timedelta) -> None:
+    db.merge(SteamSync(id=1, synced_at=now() - ago))
+    db.commit()
+
+
+def test_sync_raises_only_the_hours_of_linked_games(client, db, steam):
+    linked = add(db, steam_app_id=1145360, hours_played=3, rating=9, notes="boa")
+    unlinked = add(db, title="Outro", igdb_id=113112, hours_played=1)
+
+    result = sync(client)
+
+    assert (result["synced"], result["updated"]) == (True, 1)
+    assert datetime.fromisoformat(result["synced_at"]) == last_sync(db)
+    assert (linked.hours_played, linked.status, linked.rating, linked.notes) == (
+        12,
+        "paused",
+        9,
+        "boa",
+    )
+    assert linked.achievements == {"unlocked": 1, "total": 10}
+    assert unlinked.hours_played == 1
+    assert db.query(Game).count() == 2
+
+
+def test_sync_waits_six_hours(client, db, steam, achievements):
+    game = add(db, steam_app_id=1145360)
+    set_last_sync(db, timedelta(hours=5, minutes=59))
+
+    result = sync(client)
+
+    assert (result["synced"], result["updated"]) == (False, 0)
+    assert datetime.fromisoformat(result["synced_at"]) == last_sync(db)
+    assert (steam.requests, achievements.calls, game.hours_played) == ([], 0, 0)
+
+    set_last_sync(db, timedelta(hours=6))
+    assert sync(client)["synced"] is True
+    assert game.hours_played == 12
+    assert sync(client)["synced"] is False
+
+
+@pytest.mark.parametrize("hours", [12, 50])
+def test_sync_does_not_touch_games_without_new_hours(client, db, steam, achievements, hours):
+    achieved = {"achievements_unlocked": 1, "achievements_total": 10}
+    same = add(db, steam_app_id=1145360, hours_played=hours, updated_at=LONG_AGO, **achieved)
+    gone = add(db, title="Saiu da conta", steam_app_id=7, updated_at=LONG_AGO, **achieved)
+
+    assert sync(client)["updated"] == 0
+
+    db.refresh(same)
+    db.refresh(gone)
+    assert same.hours_played == hours
+    assert same.updated_at == gone.updated_at == LONG_AGO
+
+
+@pytest.mark.parametrize("error", [SteamUnavailable, SteamAccessDenied])
+def test_achievement_failure_keeps_hours_and_retries_next_time(
+    client, db, steam, achievements, error
+):
+    game = add(db, steam_app_id=1145360)
+    achievements.error = error()
+
+    assert sync(client)["updated"] == 1
+
+    db.refresh(game)
+    assert (game.hours_played, game.achievements) == (12, None)
+    assert last_sync(db) is None
+
+    achievements.error = None
+    assert sync(client)["synced"] is True
+    assert game.achievements == {"unlocked": 1, "total": 10}
+
+
+def test_failed_sync_changes_nothing_and_stays_due(client, db, steam):
+    game = add(db, steam_app_id=1145360)
+    set_last_sync(db, timedelta(days=1))
+    before = last_sync(db)
+    steam.reply = httpx.Response(500)
+
+    assert client.post("/api/steam/sync").status_code == 502
+
+    assert (game.hours_played, last_sync(db)) == (0, before)
+
+
+def test_sync_not_configured_is_503(client):
+    assert client.post("/api/steam/sync").status_code == 503
+
+
+def test_simultaneous_first_syncs_do_not_fail(steam, achievements, tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'sync.db'}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as first, Session(engine) as second:
+        add(first, steam_app_id=1145360)
+
+        def merge_after_the_other_tab(row):
+            # A outra aba termina entre a consulta e a gravação desta.
+            first.rollback()
+            service.sync(second)
+            first.add(row)
+
+        monkeypatch.setattr(first, "merge", merge_after_the_other_tab)
+        result = service.sync(first)
+
+        assert (result.synced, result.updated) == (True, 0)
+        assert first.scalars(select(Game.hours_played)).all() == [12]
+        assert service.sync(first).synced is False
+    engine.dispose()
+
+
+def test_sync_keeps_hours_edited_while_steam_was_answering(client, db, steam, monkeypatch):
+    game = add(db, steam_app_id=1145360, hours_played=3)
+
+    def edit_elsewhere(db, _client):
+        db.connection().exec_driver_sql("UPDATE games SET hours_played = 99")
+
+    monkeypatch.setattr(service.achievements, "refresh_counts", edit_elsewhere)
+
+    assert sync(client)["updated"] == 0
+    assert game.hours_played == 99
+
+
+def test_syncing_a_large_library_needs_few_queries(client, db, steam):
+    steam.games = [steam_game(app_id, f"Jogo {app_id}", app_id) for app_id in range(1, 171)]
+    db.add_all(
+        Game(title=f"Jogo {app_id}", platform=PC, steam_app_id=app_id) for app_id in range(1, 171)
+    )
+    db.commit()
+    statements = []
+    event.listen(db.get_bind(), "before_cursor_execute", lambda *args: statements.append(args[2]))
+
+    assert sync(client)["updated"] == 170
+
+    assert len(statements) < 12
+
+
+def test_import_brings_achievements_without_waiting(client, db, steam, catalog):
+    set_last_sync(db, timedelta(hours=1))
+
+    import_games(client, 1145360)
+
+    assert db.query(Game).one().achievements == {"unlocked": 1, "total": 10}
+    assert sync(client)["synced"] is False
+
+
+def test_import_survives_achievement_failure_and_makes_the_sync_due(
+    client, db, steam, catalog, achievements
+):
+    set_last_sync(db, timedelta(hours=1))
+    achievements.error = SteamUnavailable()
+
+    assert import_games(client, 1145360).json() == {"added": 1, "updated": 0}
+    assert db.query(Game).one().achievements is None
+
+    achievements.error = None
+    assert sync(client)["synced"] is True
+    assert db.query(Game).one().achievements == {"unlocked": 1, "total": 10}

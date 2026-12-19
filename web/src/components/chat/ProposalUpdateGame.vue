@@ -3,6 +3,7 @@ import { ArrowRight } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Game, GameUpdate, Proposal } from '@/api/types'
 import GameArt from '@/components/game/GameArt.vue'
+import { starsLabel } from '@/components/ui/StarRating.vue'
 import { useLibrary } from '@/composables/useLibrary'
 import { formatHours } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
@@ -22,7 +23,7 @@ const FIELDS: { key: keyof GameUpdate; label: string; format: (values: GameUpdat
     label: 'Horas',
     format: ({ hours_played }) => formatHours(hours_played ?? 0),
   },
-  { key: 'rating', label: 'Nota', format: ({ rating }) => (rating ? String(rating) : 'Sem nota') },
+  { key: 'rating', label: 'Nota', format: ({ rating }) => (rating ? starsLabel(rating) : 'Sem nota') },
   { key: 'notes', label: 'Anotações', format: ({ notes }) => notes || 'Sem anotações' },
 ]
 

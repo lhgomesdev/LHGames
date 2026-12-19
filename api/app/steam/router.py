@@ -9,7 +9,7 @@ from app.catalog.service import CatalogUnavailable
 from app.db import get_db
 from app.steam import service
 from app.steam.client import PrivateProfile, SteamAccessDenied, SteamUnavailable
-from app.steam.schemas import SteamGame, SteamImport, SteamImportResult
+from app.steam.schemas import SteamGame, SteamImport, SteamImportResult, SteamSyncResult
 
 router = APIRouter(prefix="/steam", tags=["steam"])
 Db = Annotated[Session, Depends(get_db)]
@@ -29,8 +29,8 @@ ERRORS: dict[type[Exception], tuple[int, str]] = {
     ),
     PrivateProfile: (
         status.HTTP_502_BAD_GATEWAY,
-        "A Steam não mostrou seus jogos. No seu perfil, abra Editar perfil, Privacidade, "
-        "e deixe “Detalhes dos jogos” como público.",
+        "A Steam não mostrou seus jogos. Confira se a chave e o SteamID configurados no servidor "
+        "são da mesma conta. Se não forem, deixe “Detalhes dos jogos” público no perfil.",
     ),
     CatalogUnavailable: (
         status.HTTP_502_BAD_GATEWAY,
@@ -62,3 +62,9 @@ def list_games(db: Db) -> list[SteamGame]:
 def import_games(data: SteamImport, db: Db) -> SteamImportResult:
     with _http_errors():
         return service.import_games(db, data.games)
+
+
+@router.post("/sync")
+def sync(db: Db) -> SteamSyncResult:
+    with _http_errors():
+        return service.sync(db)

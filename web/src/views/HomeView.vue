@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { Game, GameStatus } from '@/api/types'
 import GameRow from '@/components/game/GameRow.vue'
 import HomeHero from '@/components/hero/HomeHero.vue'
+import RateInvite from '@/components/rate/RateInvite.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useLibrary } from '@/composables/useLibrary'
@@ -48,6 +49,7 @@ void ensureLoaded()
   <template v-if="featured">
     <HomeHero :featured="featured" />
     <div class="rows">
+      <RateInvite />
       <GameRow v-for="row in rows" :key="row.title" v-bind="row" />
     </div>
   </template>

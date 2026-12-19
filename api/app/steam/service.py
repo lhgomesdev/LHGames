@@ -1,21 +1,33 @@
+import logging
 from collections.abc import Iterable
 from datetime import timedelta
 from functools import lru_cache
 
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.achievements import service as achievements
 from app.catalog import service as catalog
 from app.catalog.schemas import CatalogGame
 from app.config import get_settings
 from app.library import service as library
-from app.models import Game, GameStatus, now
-from app.steam.client import OwnedGame, SteamClient
-from app.steam.schemas import LibraryGame, SteamGame, SteamImportItem, SteamImportResult
+from app.models import Game, GameStatus, SteamSync, now
+from app.steam.client import OwnedGame, SteamAccessDenied, SteamClient, SteamUnavailable
+from app.steam.schemas import (
+    LibraryGame,
+    SteamGame,
+    SteamImportItem,
+    SteamImportResult,
+    SteamSyncResult,
+)
+
+logger = logging.getLogger(__name__)
 
 PC = "PC (Microsoft Windows)"
 PC_NAMES = {PC.casefold(), "pc", "windows", "steam", "pc (steam)", "steam (pc)", "steam deck"}
 RECENT = timedelta(days=14)
+SYNC_INTERVAL = timedelta(hours=6)
 # A Steam não diz se o jogo foi zerado. Só arriscamos bem acima da duração normal; na
 # dúvida fica como pausado, que o usuário corrige antes de importar.
 FINISHED_FACTOR = 1.5
@@ -74,8 +86,9 @@ def list_games(db: Session) -> list[SteamGame]:
 
 
 def import_games(db: Session, items: list[SteamImportItem]) -> SteamImportResult:
+    client = _client()
     statuses = {item.steam_app_id: item.status for item in items}
-    owned = _client().owned_games(reuse_recent=True)
+    owned = client.owned_games(reuse_recent=True)
     # Do mais jogado para o menos: se dois forem o mesmo jogo na IGDB (demo, edição
     # antiga), vale o status e o vínculo do primeiro.
     chosen = sorted(
@@ -107,7 +120,34 @@ def import_games(db: Session, items: list[SteamImportItem]) -> SteamImportResult
     except IntegrityError as error:
         db.rollback()
         raise LibraryChanged from error
+
+    if not _refresh_achievements(db, client):
+        # Sem o registro, a próxima sincronização não espera o intervalo para tentar de novo.
+        db.execute(delete(SteamSync))
+    db.commit()
     return SteamImportResult(added=len(added), updated=len(updated.difference(added)))
+
+
+def sync(db: Session) -> SteamSyncResult:
+    client = _client()
+    last_sync = db.scalar(select(SteamSync.synced_at))
+    if last_sync and now() - last_sync < SYNC_INTERVAL:
+        return SteamSyncResult(synced=False, updated=0, synced_at=last_sync)
+
+    owned = client.owned_games()
+    # As conquistas vêm antes para as horas não travarem linhas enquanto a Steam responde.
+    complete = _refresh_achievements(db, client)
+    updated = _raise_hours(db, owned)
+    synced_at = now()
+    if complete:
+        db.merge(SteamSync(id=1, synced_at=synced_at))
+    try:
+        db.commit()
+    except IntegrityError:
+        # Duas abas na primeira sincronização: a outra já gravou estes mesmos dados.
+        db.rollback()
+        updated = 0
+    return SteamSyncResult(synced=True, updated=updated, synced_at=synced_at)
 
 
 def suggest_status(game: OwnedGame, hours_to_beat: float | None) -> GameStatus:
@@ -127,6 +167,31 @@ def _client() -> SteamClient:
     if not client:
         raise SteamNotConfigured
     return client
+
+
+def _refresh_achievements(db: Session, client: SteamClient) -> bool:
+    """Uma falha aqui desfaz só as conquistas. Devolve se deu certo."""
+    try:
+        with db.begin_nested():
+            achievements.refresh_counts(db, client)
+    except (SteamUnavailable, SteamAccessDenied) as error:
+        logger.warning("Conquistas não atualizadas: %s", type(error).__name__)
+        return False
+    return True
+
+
+def _raise_hours(db: Session, owned: list[OwnedGame]) -> int:
+    """Aumenta as horas dos jogos vinculados. Devolve quantos mudaram."""
+    hours = {game.app_id: game.hours_played for game in owned}
+    # populate_existing: o usuário pode ter editado as horas durante as chamadas à Steam.
+    linked = db.scalars(
+        select(Game).where(Game.steam_app_id.is_not(None)),
+        execution_options={"populate_existing": True},
+    )
+    behind = [game for game in linked if hours.get(game.steam_app_id, 0) > game.hours_played]
+    for game in behind:
+        game.hours_played = hours[game.steam_app_id]
+    return len(behind)
 
 
 def _to_steam_game(game: OwnedGame, match: CatalogGame | None, index: LibraryIndex) -> SteamGame:

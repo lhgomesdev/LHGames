@@ -70,6 +70,21 @@ def test_promised_cards_without_tools_are_requested_again(client, ai):
     assert [step["corrected"] for step in answer["trace"]["steps"]] == [True, False, False]
 
 
+def test_pending_card_does_not_hide_a_false_promise(client, ai):
+    ai.replies = [
+        calls("propose_add_game", ADD_HADES),
+        says("Confirma o cartão."),
+        says("Guardei aqui. É só confirmar o cartão aí embaixo para eu lembrar disso."),
+        calls("propose_memory", {"content": "Joga The Last of Us com a namorada"}),
+        says("Agora sim, confirma o cartão."),
+    ]
+    send(client, "tenho Hades no PC")
+
+    answer = send(client, "vou jogar TLOU com a namorada").json()
+
+    assert [item["kind"] for item in answer["proposals"]] == ["save_memory"]
+
+
 def test_false_promise_never_reaches_the_user(client, ai):
     ai.replies = [says("Montei os cartões!")] * 3
 
@@ -84,7 +99,11 @@ def test_false_promise_never_reaches_the_user(client, ai):
     [
         ("Montei os cartões para adicionar todos eles.", False, True),
         ("Preparei tudo. É só conferir e confirmar aí embaixo.", False, True),
-        ("Confirma o cartão que está aí embaixo.", True, False),
+        ("Confirma o cartão que está aí embaixo.", True, True),
+        ("Guardei aqui que você vai jogar com a namorada.", True, True),
+        ("Confirma o cartão do Hades, que está mais acima.", True, False),
+        ("Confirma o cartão do Hades.", False, True),
+        ("Ainda não guardei nada.", False, False),
         ("Criei o cartão de novo.", True, True),
         ("Quer que eu monte os cartões?", False, False),
         ("Me diz a plataforma que eu crio o cartão.", False, False),

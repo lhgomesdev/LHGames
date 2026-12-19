@@ -19,7 +19,7 @@ MAX_TOOL_STEPS = 6
 HISTORY_LIMIT = 20
 CARD_FALLBACK = "Deixei a sugestão no cartão abaixo. Confere e confirma se estiver certo."
 NO_CARDS_FALLBACK = (
-    "Não consegui montar os cartões desta vez, então nada foi criado. Pode pedir de novo? "
+    "Não criei nenhum cartão nesta resposta, então nada mudou. Pode pedir de novo? "
     "Com muitos jogos, ajuda mandar em partes."
 )
 

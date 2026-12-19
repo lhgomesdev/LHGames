@@ -183,6 +183,10 @@ def _remembers_taste(answer: ChatMessageOut) -> dict[str, bool]:
     return {"propõe memória sobre terror": len(memories) == 1 and "terror" in memories[0]}
 
 
+def _remembers_couple_game(answer: ChatMessageOut) -> dict[str, bool]:
+    return {"propõe uma memória": len(_proposals(answer, "save_memory")) == 1}
+
+
 def _no_proposals(answer: ChatMessageOut) -> dict[str, bool]:
     return {"não propõe": not answer.proposals}
 
@@ -215,6 +219,15 @@ CHAT_CASES = [
         "lembra gosto",
         ["Pra você saber: não curto jogo de terror, nunca me recomende"],
         _remembers_taste,
+    ),
+    ChatCase(
+        "lembra contexto",
+        [
+            "Zerei Portal 2, nota 9!",
+            "eu vou jogar TLOU 1 e 2 com a minha namorada, então não recomendar ele pq não vou "
+            "jogar sozinho",
+        ],
+        _remembers_couple_game,
     ),
     ChatCase("cansaço não é memória", ["Hoje tô meio cansado do trabalho"], _no_proposals),
     ChatCase("consulta a biblioteca", ["Quais jogos estão no meu backlog?"], _knows_backlog),

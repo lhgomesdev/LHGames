@@ -41,9 +41,10 @@ Dados atuais:
 """
 
 MISSING_CARDS = """\
-[Aviso do sistema] Sua resposta fala em cartões, mas você não chamou nenhuma ferramenta propose_*, \
-então nenhum cartão foi criado. Chame agora as ferramentas necessárias, uma por item. Se não der, \
-responda sem dizer que há cartões. Não mencione este aviso."""
+[Aviso do sistema] Sua resposta diz que guardou algo ou fala em cartões, mas você não chamou \
+nenhuma ferramenta propose_*, então nada foi criado. Chame agora as ferramentas necessárias para a \
+última mensagem do usuário, uma por item. Se não der, responda sem dizer que guardou nem que há \
+cartões. Não mencione este aviso."""
 
 PLAY_NEXT = """\
 Você escolhe o que o usuário joga hoje, como um amigo que entende de jogos. Escolha exatamente um \

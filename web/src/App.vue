@@ -4,12 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import AddGameModal from '@/components/add/AddGameModal.vue'
 import GameDetailsModal from '@/components/game/GameDetailsModal.vue'
 import AppNav from '@/components/layout/AppNav.vue'
+import KeyReminderDialog from '@/components/layout/KeyReminderDialog.vue'
 import ServerStatus from '@/components/layout/ServerStatus.vue'
 import SteamImportModal from '@/components/steam/SteamImportModal.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { useAuth } from '@/composables/useAuth'
 import { useGameModal } from '@/composables/useGameModal'
+import { useKeyReminder } from '@/composables/useKeyReminder'
 import { useServer } from '@/composables/useServer'
 import { useSteamImport } from '@/composables/useSteamImport'
 import { useSteamSync } from '@/composables/useSteamSync'
@@ -20,6 +22,7 @@ const { isDown } = useServer()
 const { session } = useAuth()
 const { openGameId } = useGameModal()
 const { isOpen: isAddOpen } = useAddGame()
+const { isOpen: isReminderOpen } = useKeyReminder()
 const { isOpen: isSteamOpen, isAvailable: hasSteam } = useSteamImport()
 const { syncSteam } = useSteamSync()
 
@@ -28,7 +31,10 @@ const isDialogOpen = computed(
   () =>
     isApp.value &&
     !isDown.value &&
-    (openGameId.value !== null || isAddOpen.value || isSteamOpen.value),
+    (isReminderOpen.value ||
+      openGameId.value !== null ||
+      isAddOpen.value ||
+      isSteamOpen.value),
 )
 
 // Fora do login o roteador já garantiu a sessão, e `hasSteam` só vale com o servidor de pé.
@@ -56,7 +62,8 @@ watch(session, (current) => {
   </main>
   <ServerStatus v-if="isDown" :slim="!isApp" />
   <template v-if="isDialogOpen">
-    <AddGameModal v-if="isAddOpen" />
+    <KeyReminderDialog v-if="isReminderOpen" />
+    <AddGameModal v-else-if="isAddOpen" />
     <SteamImportModal v-else-if="isSteamOpen" />
     <GameDetailsModal v-else-if="openGameId" :game-id="openGameId" />
   </template>

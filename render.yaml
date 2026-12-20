@@ -32,7 +32,7 @@ services:
       - key: STEAM_ID
         sync: false
       - key: AI_MODEL
-        value: gemini/gemini-3.5-flash-lite
+        value: openrouter/anthropic/claude-haiku-5.5
       - key: AI_API_KEY
         sync: false
 

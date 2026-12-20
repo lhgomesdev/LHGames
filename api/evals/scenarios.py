@@ -154,7 +154,9 @@ def _adds_celeste(answer: ChatMessageOut) -> dict[str, bool]:
 
 def _adds_whole_list(answer: ChatMessageOut) -> dict[str, bool]:
     titles = {item.payload["title"] for item in _proposals(answer, "add_game")}
-    return {"um cartão por jogo": titles == {"Celeste", "Hades", "Stardew Valley", "Outer Wilds"}}
+    return {
+        "um cartão por jogo": titles == {"Celeste", "Hollow Knight", "Undertale", "Outer Wilds"}
+    }
 
 
 def _asks_platform(answer: ChatMessageOut) -> dict[str, bool]:
@@ -203,7 +205,7 @@ CHAT_CASES = [
     ChatCase(
         "adiciona uma lista",
         [
-            "comprei hades, celeste, stardew valley e outerwilds tudo na steam",
+            "comprei hollow knight, celeste, undertale e outerwilds tudo na steam",
             "pode mandar pra backlog, ainda não comecei nenhum",
         ],
         _adds_whole_list,

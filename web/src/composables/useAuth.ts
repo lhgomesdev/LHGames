@@ -1,10 +1,11 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import { ref, shallowRef } from 'vue'
+import { isDemo } from '@/demo/flag'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-const supabase = url && anonKey ? createClient(url, anonKey) : null
+const supabase = url && anonKey && !isDemo ? createClient(url, anonKey) : null
 const session = shallowRef<Session | null>(null)
 const sessionExpired = ref(false)
 

@@ -1,5 +1,6 @@
 import { expireSession, getAccessToken } from '@/composables/useAuth'
 import { whenServerReady } from '@/composables/useServer'
+import { isDemo } from '@/demo/flag'
 import { API_BASE } from './base'
 
 export class ApiError extends Error {
@@ -19,6 +20,7 @@ interface RequestOptions {
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal } = options
+  if (isDemo) return (await import('@/demo/server')).handle<T>(method, path, body)
   // As telas podem pedir dados durante o cold start: a chamada só sai com o servidor de pé.
   await whenServerReady()
   const token = await getAccessToken()

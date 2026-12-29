@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build:demo": "vue-tsc --noEmit && vite build --mode demo --outDir dist-demo",
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -21,6 +23,7 @@
     "@vue/tsconfig": "^0.9.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3"
   }
 }

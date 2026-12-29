@@ -15,6 +15,7 @@ import { useKeyReminder } from '@/composables/useKeyReminder'
 import { useServer } from '@/composables/useServer'
 import { useSteamImport } from '@/composables/useSteamImport'
 import { useSteamSync } from '@/composables/useSteamSync'
+import { isDemo } from '@/demo/flag'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,6 +60,9 @@ watch(session, (current) => {
   </template>
   <main id="conteudo" tabindex="-1" :class="{ app: isApp }" :inert="isApp && isDown">
     <RouterView />
+    <p v-if="isDemo" class="demo">
+      Demonstração com dados fictícios. Recarregar a página desfaz as mudanças.
+    </p>
   </main>
   <ServerStatus v-if="isDown" :slim="!isApp" />
   <template v-if="isDialogOpen">
@@ -73,6 +77,12 @@ watch(session, (current) => {
 <style scoped>
 main:focus {
   outline: none;
+}
+
+.demo {
+  padding: 24px 16px;
+  text-align: center;
+  opacity: 0.75;
 }
 
 main.app {

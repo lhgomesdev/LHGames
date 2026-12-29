@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { isDemo } from '@/demo/flag'
 
 // A chave da IA no OpenRouter expira nesta data (definida ao criá-la, em 20/12/2026).
 // Ao trocar de chave, atualize aqui; o aviso volta a aparecer 7 dias antes.
@@ -17,7 +18,7 @@ function isSnoozed(now: number): boolean {
 }
 
 const now = Date.now()
-const isOpen = ref(now >= KEY_EXPIRES_AT - WARN_BEFORE_MS && !isSnoozed(now))
+const isOpen = ref(!isDemo && now >= KEY_EXPIRES_AT - WARN_BEFORE_MS && !isSnoozed(now))
 
 export function useKeyReminder() {
   return {

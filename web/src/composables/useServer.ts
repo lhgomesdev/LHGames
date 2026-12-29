@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { API_BASE } from '@/api/base'
 import type { Health } from '@/api/types'
+import { isDemo } from '@/demo/flag'
 
 const WAKING_AFTER_MS = 2_000
 const RETRY_DELAY_MS = 2_000
@@ -18,6 +19,7 @@ const ready = new Promise<void>((resolve) => (markReady = resolve))
 export const whenServerReady = () => ready
 
 async function checkHealth(): Promise<Health | null> {
+  if (isDemo) return { status: 'ok', ai: true, catalog: 'sample', steam: false }
   try {
     const response = await fetch(`${API_BASE}/health`, {
       signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),

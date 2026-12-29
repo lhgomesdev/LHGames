@@ -4,8 +4,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.library.schemas import GameOut, GameUpdate
+from app.library.schemas import GameCreate, GameOut, GameUpdate
 from app.models import ProposalKind, ProposalStatus
+from app.spending.schemas import PurchaseDetails
+
+
+class AddGamePayload(GameCreate):
+    # Vazio quando o usuário não disse quanto pagou, e nas propostas antigas.
+    purchases: list[PurchaseDetails] = []
 
 
 class UpdateGamePayload(BaseModel):

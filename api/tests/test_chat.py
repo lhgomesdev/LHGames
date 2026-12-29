@@ -1,4 +1,5 @@
 import json
+import uuid
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -7,6 +8,7 @@ import pytest
 from app.agent import llm
 from app.agent.chat import MAX_TOOL_STEPS, NO_CARDS_FALLBACK
 from app.agent.claims import promises_cards
+from app.agent.schemas import AddGamePayload
 from app.catalog import service as catalog
 from app.catalog.schemas import CatalogGame
 from app.library import service as library
@@ -39,7 +41,7 @@ def send(client, content="oi"):
 
 def system_context(ai: FakeLlm) -> dict:
     prompt = ai.calls[-1]["messages"][0]["content"]
-    return json.loads(prompt[prompt.index('{"biblioteca"') :])
+    return json.loads(prompt[prompt.index('{"hoje"') :])
 
 
 def test_trace_records_tools_errors_and_tokens(client, ai):
@@ -156,7 +158,7 @@ def test_add_game_is_only_proposed_with_catalog_data(client, db, ai):
     ai.replies = [calls("propose_add_game", arguments), says("Confirma o cartão?")]
     [proposal] = send(client, "tenho Hades no PC").json()["proposals"]
     assert (proposal["kind"], proposal["status"]) == ("add_game", "pending")
-    expected = GameCreate(
+    expected = AddGamePayload(
         **HADES.model_dump(exclude={"platforms"}), platform="PC", status="backlog", rating=9
     )
     assert proposal["payload"] == expected.model_dump(mode="json")
@@ -172,6 +174,13 @@ def test_add_game_is_only_proposed_with_catalog_data(client, db, ai):
         ("propose_add_game", {**ADD_HADES, "title": "Celeste"}, 'é de \\"Hades\\"'),
         ("propose_add_game", {**ADD_HADES, "rating": 50}, "rating"),
         ("propose_update_game", {"game_id": "x", "changes": {}}, "game_id"),
+        ("propose_add_game", {**ADD_HADES, "purchases": [{"amount": -1}]}, "amount"),
+        (
+            "propose_add_game",
+            {**ADD_HADES, "purchases": [{"amount": 1, "purchased_on": "2999-12-21"}]},
+            "futuro",
+        ),
+        ("propose_purchase", {"game_id": str(uuid.uuid4()), "amount": 1}, "propose_add_game"),
         ("propose_memory", "{quebrado", "Argumentos"),
         ("apagar_tudo", {}, "desconhecida"),
     ],
@@ -220,6 +229,51 @@ def test_update_proposal_keeps_only_real_changes(client, db, ai):
     }
     assert "Nada a mudar" in ai.tool_results()[1]["error"]
     assert game.status == "backlog"
+
+
+def test_price_goes_to_purchases_of_the_new_game(client, db, ai):
+    bought = {"store": "Steam", "purchased_on": "2026-12-21"}
+    purchases = [
+        {"amount": 7.19, **bought},
+        {"amount": 2.6, "kind": "dlc", "item_name": "Trilha sonora", **bought},
+    ]
+    ai.replies = [
+        calls("propose_add_game", {**ADD_HADES, "purchases": purchases}),
+        says("Confirma?"),
+    ]
+    [proposal] = send(client, "comprei Hades").json()["proposals"]
+    assert proposal["payload"]["notes"] == ""
+    assert client.get("/api/spending").json()["purchases"] == []
+
+    client.post(f"/api/proposals/{proposal['id']}/confirm", json={"payload": proposal["payload"]})
+
+    [game] = library.list_games(db)
+    saved = {item["kind"]: item for item in client.get("/api/spending").json()["purchases"]}
+    assert (saved["game"]["amount_cents"], saved["dlc"]["amount_cents"]) == (719, 260)
+    assert saved["dlc"]["note"] == "Trilha sonora"
+    for item in saved.values():
+        assert (item["title"], item["game_id"], item["platform"]) == ("Hades", str(game.id), "PC")
+        assert (item["store"], item["purchased_on"]) == ("Steam", "2026-12-21")
+
+
+def test_price_of_a_game_in_the_library(client, db, ai):
+    game = library.add_game(db, GameCreate(title="Celeste", platform="PC"))
+    price = {"game_id": str(game.id), "amount": 18.14}
+    ai.replies = [calls("propose_purchase", price), says("Confirma?")]
+    [proposal] = send(client).json()["proposals"]
+    assert proposal["kind"] == "add_purchase"
+    confirmed = client.post(f"/api/proposals/{proposal['id']}/confirm")
+    assert confirmed.status_code == 200
+    [purchase] = client.get("/api/spending").json()["purchases"]
+    assert (purchase["amount_cents"], purchase["game_id"]) == (1814, str(game.id))
+
+    ai.replies = [
+        calls("propose_purchase", price),
+        calls("propose_purchase", {**price, "kind": "dlc"}),
+        says("Confirma a DLC?"),
+    ]
+    assert [item["payload"]["kind"] for item in send(client).json()["proposals"]] == ["dlc"]
+    assert "já tem preço" in ai.tool_results()[0]["error"]
 
 
 def test_game_already_in_library_is_not_proposed_again(client, db, ai):

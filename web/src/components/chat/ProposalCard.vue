@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import type { Proposal } from '@/api/types'
 import { useChat } from '@/composables/useChat'
 import ProposalAddGame from './ProposalAddGame.vue'
+import ProposalAddPurchase from './ProposalAddPurchase.vue'
 import ProposalSaveMemory from './ProposalSaveMemory.vue'
 import ProposalUpdateGame from './ProposalUpdateGame.vue'
 
@@ -12,6 +13,7 @@ const props = defineProps<{ proposal: Proposal }>()
 const COPY = {
   add_game: { title: 'Adicionar à biblioteca', confirm: 'Adicionar', done: 'Adicionado' },
   update_game: { title: 'Atualizar jogo', confirm: 'Atualizar', done: 'Atualizado' },
+  add_purchase: { title: 'Registrar gasto', confirm: 'Registrar', done: 'Registrado' },
   save_memory: { title: 'Guardar na memória', confirm: 'Salvar', done: 'Salvo na memória' },
 }
 
@@ -44,6 +46,10 @@ async function resolve(action: () => Promise<void>) {
       v-else-if="proposal.kind === 'update_game'"
       :payload="proposal.payload"
       :pending="pending"
+    />
+    <ProposalAddPurchase
+      v-else-if="proposal.kind === 'add_purchase'"
+      :payload="proposal.payload"
     />
     <ProposalSaveMemory
       v-else

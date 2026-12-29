@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.library import service as library
 from app.memory import service as memory
 from app.models import ChatMessage, Proposal, ProposalKind, ProposalStatus, now
+from app.spending import service as spending
 
 MAX_TOOL_STEPS = 6
 HISTORY_LIMIT = 20
@@ -157,6 +158,7 @@ def _recent_messages(db: Session) -> list[ChatMessage]:
 def _context(db: Session, history: list[ChatMessage]) -> dict[str, Any]:
     stats = library.get_stats(db)
     return {
+        "hoje": spending.today().isoformat(),
         "biblioteca": {"total": stats.total, **stats.by_status},
         "memorias": [
             {"id": item.id, "conteudo": item.content} for item in memory.list_memories(db)
@@ -172,6 +174,7 @@ def _describe_proposal(proposal: Proposal) -> dict[str, Any]:
         case ProposalKind.ADD_GAME:
             fields = ("title", "platform", "status", "hours_played", "rating")
             details = {field: payload[field] for field in fields}
+            details["purchases"] = payload.get("purchases", [])
         case ProposalKind.UPDATE_GAME:
             details = {"title": payload["title"], "changes": payload["changes"]}
         case _:

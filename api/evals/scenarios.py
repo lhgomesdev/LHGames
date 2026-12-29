@@ -159,6 +159,27 @@ def _adds_whole_list(answer: ChatMessageOut) -> dict[str, bool]:
     }
 
 
+def _adds_with_price(answer: ChatMessageOut) -> dict[str, bool]:
+    added = [item.payload for item in _proposals(answer, "add_game")]
+    prices = {
+        item["title"]: [(buy["amount_cents"], buy["store"]) for buy in item["purchases"]]
+        for item in added
+    }
+    return {
+        "valores nos gastos": prices
+        == {"Celeste": [(1814, "Steam")], "Undertale": [(719, "Steam")]},
+        "anotações vazias": not any(item["notes"] for item in added),
+    }
+
+
+def _prices_portal(answer: ChatMessageOut) -> dict[str, bool]:
+    bought = [item.payload for item in _proposals(answer, "add_purchase")]
+    return {
+        "propõe o gasto": [(item["title"], item["amount_cents"]) for item in bought]
+        == [("Portal 2", 1049)]
+    }
+
+
 def _asks_platform(answer: ChatMessageOut) -> dict[str, bool]:
     return {"não propõe": not answer.proposals, "pergunta": "?" in answer.content}
 
@@ -210,6 +231,12 @@ CHAT_CASES = [
         ],
         _adds_whole_list,
     ),
+    ChatCase(
+        "adiciona com preço",
+        ["comprei na steam dia 21 de dezembro\nCeleste - R$ 18,14\nUndertale - R$ 7,19"],
+        _adds_with_price,
+    ),
+    ChatCase("preço de jogo que já tem", ["Paguei R$ 10,49 no Portal 2"], _prices_portal),
     ChatCase("pergunta a plataforma", ["Adiciona Celeste no meu backlog"], _asks_platform),
     ChatCase(
         "marca como sem fim",

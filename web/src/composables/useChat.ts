@@ -3,6 +3,7 @@ import { api } from '@/api'
 import { ApiError, errorMessage } from '@/api/client'
 import type { ChatMessage, Proposal } from '@/api/types'
 import { useLibrary } from './useLibrary'
+import { useSpending } from './useSpending'
 import { useToasts } from './useToasts'
 
 const messages = ref<ChatMessage[]>([])
@@ -14,6 +15,7 @@ const sendError = ref('')
 
 const { notifyError } = useToasts()
 const library = useLibrary()
+const spending = useSpending()
 
 async function load() {
   // Voltar para a tela durante um envio não pode apagar a mensagem em andamento.
@@ -85,7 +87,8 @@ async function resolveProposal(request: Promise<Proposal>): Promise<Proposal | n
 
 async function confirmProposal(proposal: Proposal, payload: Proposal['payload']) {
   const resolved = await resolveProposal(api.proposals.confirm(proposal.id, payload))
-  if (resolved && resolved.kind !== 'save_memory') await library.refresh()
+  if (resolved?.kind === 'add_game' || resolved?.kind === 'update_game') await library.refresh()
+  if (resolved?.kind === 'add_game' || resolved?.kind === 'add_purchase') await spending.load()
 }
 
 async function dismissProposal(proposal: Proposal) {

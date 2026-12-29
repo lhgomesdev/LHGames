@@ -108,12 +108,22 @@ function addGame(data: GameCreate): Game {
   return game
 }
 
+function addPurchase(data: PurchaseData): Purchase {
+  const purchase = { ...data, id: newId(), ...stamps() }
+  purchases = [...purchases, purchase]
+  return purchase
+}
+
 function resolve(id: string | undefined, status: 'confirmed' | 'dismissed', payload?: unknown) {
   const proposal = find(messages.flatMap((message) => message.proposals), id)
   if (proposal.status !== 'pending') throw new ApiError(409, 'Esse cartão já foi resolvido.')
   const resolved = { ...proposal, ...(payload ? { payload } : {}), status } as Proposal
   if (status === 'confirmed') {
-    if (resolved.kind === 'add_game') addGame(resolved.payload)
+    if (resolved.kind === 'add_game') {
+      const { purchases: bought = [], ...data } = resolved.payload
+      const { id: game_id, title, platform } = addGame(data)
+      for (const details of bought) addPurchase({ ...details, game_id, title, platform })
+    } else if (resolved.kind === 'add_purchase') addPurchase(resolved.payload)
     else if (resolved.kind === 'save_memory') memories = [...memories, newMemory(resolved.payload.content, 'chat')]
     else Object.assign(find(games, resolved.payload.game_id), resolved.payload.changes)
   }
@@ -197,11 +207,8 @@ function route(method: string, path: string, body: unknown): unknown {
     }
     case 'GET spending':
       return { monthly_limit_cents: monthlyLimit, purchases }
-    case 'POST spending': {
-      const purchase = { ...(body as PurchaseData), id: newId(), ...stamps() }
-      purchases = [...purchases, purchase]
-      return purchase
-    }
+    case 'POST spending':
+      return addPurchase(body as PurchaseData)
     case 'PUT spending':
       if (a === 'limit') {
         monthlyLimit = (body as { monthly_limit_cents: number | null }).monthly_limit_cents

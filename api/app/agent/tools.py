@@ -3,21 +3,24 @@
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from datetime import date
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.proposals import dump_payload
-from app.agent.schemas import UpdateGamePayload
+from app.agent.schemas import AddGamePayload, UpdateGamePayload
 from app.catalog import service as catalog
 from app.catalog.schemas import CatalogGame
 from app.library import service as library
-from app.library.schemas import GameCreate, GameUpdate
+from app.library.schemas import GameUpdate
 from app.memory import service as memory
 from app.memory.schemas import MemoryIn
-from app.models import Game, GameStatus, Proposal, ProposalKind, ProposalStatus
+from app.models import Game, GameStatus, Proposal, ProposalKind, ProposalStatus, PurchaseKind
+from app.spending import service as spending
+from app.spending.schemas import MAX_CENTS, PurchaseData, PurchaseDetails
 
 LIBRARY_LIMIT = 30
 TEXT_LIMIT = 200
@@ -42,6 +45,27 @@ class SearchCatalog(BaseModel):
     query: str = Field(min_length=1, max_length=100, description="Título do jogo")
 
 
+class PurchaseArgs(BaseModel):
+    amount: float = Field(
+        ge=0, le=MAX_CENTS / 100, description="Valor pago em reais. R$ 7,19 = 7.19; de graça = 0"
+    )
+    kind: Literal[PurchaseKind.GAME, PurchaseKind.DLC, PurchaseKind.MICROTRANSACTION] = Field(
+        default=PurchaseKind.GAME,
+        description="game é o jogo em si; dlc é expansão; microtransaction é compra dentro do jogo",
+    )
+    item_name: str | None = Field(
+        default=None, max_length=300, description="Nome da DLC ou do item. Não use para o jogo"
+    )
+    store: str | None = Field(
+        default=None, max_length=80, description="Loja, se o usuário disse. Ex.: Steam"
+    )
+    purchased_on: date | None = Field(
+        default=None,
+        description="AAAA-MM-DD, se o usuário disse. Sem o ano, use a data passada mais "
+        'próxima de "hoje"',
+    )
+
+
 class ProposeAddGame(BaseModel):
     igdb_id: int = Field(description="Id vindo de search_catalog")
     title: str = Field(description="Título desse mesmo id, como veio em search_catalog")
@@ -61,7 +85,11 @@ class ProposeAddGame(BaseModel):
         le=10,
         description="De 1 a 10. O app mostra em 5 estrelas: 4 estrelas = 8, 4,5 = 9",
     )
-    notes: str | None = None
+    notes: str | None = Field(default=None, description="Nunca ponha preço, loja nem data aqui")
+    purchases: list[PurchaseArgs] = Field(
+        default=[],
+        description="Quanto ele pagou pelo jogo e pelas DLCs dele. Vazio se não disse o valor",
+    )
 
 
 class ProposeUpdateGame(BaseModel):
@@ -71,6 +99,10 @@ class ProposeUpdateGame(BaseModel):
         "das estrelas do app (4,5 estrelas = 9); null apaga a nota. O status endless é o sem fim: "
         "jogo online ou de jogar com amigos, que não se zera"
     )
+
+
+class ProposePurchase(PurchaseArgs):
+    game_id: uuid.UUID = Field(description="Id vindo de search_library")
 
 
 @dataclass(frozen=True)
@@ -146,13 +178,14 @@ class Toolbox:
             )
         platform = _match_platform(args.platform, game)
         self._ensure_not_in_library(game.igdb_id, platform)
-        data = GameCreate(
+        data = AddGamePayload(
             **game.model_dump(exclude={"platforms"}),
             platform=platform,
             status=args.status,
             hours_played=args.hours_played or 0,
             rating=args.rating,
             notes=args.notes or "",
+            purchases=[_purchase_details(item) for item in args.purchases],
         )
         return self._propose(ProposalKind.ADD_GAME, data)
 
@@ -176,6 +209,27 @@ class Toolbox:
         )
         return self._propose(ProposalKind.UPDATE_GAME, data)
 
+    def propose_purchase(self, args: ProposePurchase) -> ToolResult:
+        try:
+            game = library.get_game(self.db, args.game_id)
+        except library.GameNotFound as error:
+            raise ToolError(
+                "Jogo não encontrado. Use search_library para achar o id. Se ele ainda não está na "
+                "biblioteca, use propose_add_game com purchases."
+            ) from error
+        if args.kind == PurchaseKind.GAME and spending.find_price(self.db, game.id):
+            raise ToolError(
+                "Esse jogo já tem preço registrado. Para corrigir, o usuário edita nos detalhes "
+                "do jogo."
+            )
+        data = PurchaseData(
+            **_purchase_details(args).model_dump(),
+            title=game.title,
+            game_id=game.id,
+            platform=game.platform,
+        )
+        return self._propose(ProposalKind.ADD_PURCHASE, data)
+
     def propose_memory(self, args: MemoryIn) -> ToolResult:
         data = MemoryIn(content=args.content.strip())
         if memory.find_duplicate(self.db, data.content):
@@ -189,7 +243,8 @@ class Toolbox:
         if game:
             raise ToolError(
                 f"Esse jogo já está na biblioteca nessa plataforma (game_id {game.id}, "
-                f"status {game.status}). Use propose_update_game se algo mudou."
+                f"status {game.status}). Use propose_update_game se algo mudou ou "
+                "propose_purchase para registrar quanto custou."
             )
 
     def _propose(self, kind: ProposalKind, data: BaseModel) -> ToolResult:
@@ -232,6 +287,12 @@ TOOLS: dict[str, Tool] = {
         "Cria um cartão para o usuário confirmar mudanças em um jogo da biblioteca.",
         ProposeUpdateGame,
         Toolbox.propose_update_game,
+    ),
+    "propose_purchase": Tool(
+        "Cria um cartão para registrar quanto o usuário pagou por um jogo que já está na "
+        "biblioteca, ou por uma DLC ou item dele.",
+        ProposePurchase,
+        Toolbox.propose_purchase,
     ),
     "propose_memory": Tool(
         "Cria um cartão para guardar um gosto, restrição ou contexto duradouro do usuário. "
@@ -280,6 +341,20 @@ def _match_platform(name: str, game: CatalogGame) -> str:
     raise ToolError(
         f"Plataforma inválida para {game.title}. Opções: {', '.join(game.platforms)}. "
         "Se não der para saber qual é a do usuário, pergunte."
+    )
+
+
+def _purchase_details(args: PurchaseArgs) -> PurchaseDetails:
+    if args.purchased_on and args.purchased_on > spending.today():
+        raise ToolError(
+            f"A data {args.purchased_on} está no futuro. Hoje é {spending.today()}; confira o ano."
+        )
+    return PurchaseDetails(
+        amount_cents=round(args.amount * 100),
+        kind=args.kind,
+        store=args.store or None,
+        purchased_on=args.purchased_on,
+        note=args.item_name or "",
     )
 
 

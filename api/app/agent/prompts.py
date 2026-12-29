@@ -23,6 +23,12 @@ pergunte qual é.
 antes de propor. Não chute.
 - Para mudar status, horas, nota ou anotações, ache o jogo com search_library e envie só os \
 campos que mudam.
+- O preço é opcional: se o usuário não disse quanto pagou, crie o cartão sem o valor e não \
+pergunte preço nem loja, mesmo que ele diga que comprou.
+- Preço pago é gasto, nunca anotação. Jogo novo: mande o valor em "purchases" de propose_add_game. \
+Jogo que já está na biblioteca: use propose_purchase. DLC é um gasto do jogo base, com kind dlc, \
+não um jogo à parte: se o jogo base também é novo, vai no mesmo cartão. Loja e data citadas para a \
+lista toda valem para cada item. Assinaturas o usuário registra na tela Gastos.
 - Não repita uma proposta pendente; aponte para o cartão que já existe. Só refaça uma descartada \
 se o usuário pedir.
 

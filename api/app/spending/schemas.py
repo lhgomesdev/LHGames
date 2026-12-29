@@ -12,17 +12,22 @@ OLDEST_DATE = date(1970, 1, 1)
 Name = StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
 
 
-class PurchaseData(BaseModel):
-    """Criar e editar enviam a compra inteira."""
+class PurchaseDetails(BaseModel):
+    """O gasto sem dizer de qual jogo é."""
 
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     amount_cents: int = Field(ge=0, le=MAX_CENTS)
     kind: PurchaseKind = PurchaseKind.GAME
-    game_id: uuid.UUID | None = None
-    platform: Annotated[str, Name] | None = None
     store: Annotated[str, Name] | None = None
     purchased_on: date | None = Field(default=None, ge=OLDEST_DATE)
     note: str = Field(default="", max_length=300)
+
+
+class PurchaseData(PurchaseDetails):
+    """Criar e editar enviam a compra inteira."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    game_id: uuid.UUID | None = None
+    platform: Annotated[str, Name] | None = None
 
     @model_validator(mode="after")
     def subscription_has_no_game(self) -> "PurchaseData":

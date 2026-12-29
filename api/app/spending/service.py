@@ -1,26 +1,34 @@
 import uuid
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.library import service as library
-from app.models import Purchase, SpendingLimit
+from app.models import Purchase, PurchaseKind, SpendingLimit
 from app.spending.schemas import PurchaseData
+
+# O servidor roda em UTC, que à noite já está no dia seguinte.
+BRASILIA = timezone(timedelta(hours=-3))
 
 
 class PurchaseNotFound(Exception):
     pass
 
 
+def today() -> date:
+    return datetime.now(BRASILIA).date()
+
+
 def list_purchases(db: Session) -> list[Purchase]:
     return list(db.scalars(select(Purchase).order_by(Purchase.created_at.desc())))
 
 
-def add_purchase(db: Session, data: PurchaseData) -> Purchase:
+def add_purchase(db: Session, data: PurchaseData, *, commit: bool = True) -> Purchase:
     _check_game(db, data)
     purchase = Purchase(**data.model_dump())
     db.add(purchase)
-    db.commit()
+    db.commit() if commit else db.flush()
     return purchase
 
 
@@ -36,6 +44,15 @@ def replace_purchase(db: Session, purchase_id: uuid.UUID, data: PurchaseData) ->
 def delete_purchase(db: Session, purchase_id: uuid.UUID) -> None:
     db.delete(_get_purchase(db, purchase_id))
     db.commit()
+
+
+def find_price(db: Session, game_id: uuid.UUID) -> Purchase | None:
+    """A compra do jogo em si. DLC e outros extras não contam."""
+    return db.scalar(
+        select(Purchase)
+        .where(Purchase.game_id == game_id, Purchase.kind == PurchaseKind.GAME)
+        .limit(1)
+    )
 
 
 def get_monthly_limit(db: Session) -> int | None:

@@ -66,6 +66,9 @@ export interface Memory {
   updated_at: string
 }
 
+/** `purchases` não existe nas propostas antigas. */
+export type AddGamePayload = GameCreate & { purchases?: PurchaseDetails[] }
+
 export type ProposalStatus = 'pending' | 'confirmed' | 'dismissed'
 
 interface ProposalBase {
@@ -75,11 +78,12 @@ interface ProposalBase {
 
 /** Toda escrita sugerida pela IA chega como proposta e só vale após confirmação. */
 export type Proposal =
-  | (ProposalBase & { kind: 'add_game'; payload: GameCreate })
+  | (ProposalBase & { kind: 'add_game'; payload: AddGamePayload })
   | (ProposalBase & {
       kind: 'update_game'
       payload: { game_id: string; title: string; cover_url: string | null; changes: GameUpdate }
     })
+  | (ProposalBase & { kind: 'add_purchase'; payload: PurchaseData })
   | (ProposalBase & { kind: 'save_memory'; payload: { content: string } })
 
 export interface ToolTrace {
@@ -183,15 +187,18 @@ export interface Achievement {
 export type PurchaseKind = 'game' | 'dlc' | 'microtransaction' | 'subscription' | 'other'
 
 /** Um gasto. Zero é de graça; jogo sem compra do tipo `game` é valor não informado. */
-export interface PurchaseData {
-  title: string // cópia do nome: continua aqui se o jogo sair da biblioteca
+export interface PurchaseDetails {
   amount_cents: number // centavos de real, inteiro
   kind: PurchaseKind
-  game_id: string | null // sempre null em assinaturas
-  platform: string | null
   store: string | null
   purchased_on: string | null // AAAA-MM-DD; null quando não se sabe
   note: string
+}
+
+export interface PurchaseData extends PurchaseDetails {
+  title: string // cópia do nome: continua aqui se o jogo sair da biblioteca
+  game_id: string | null // sempre null em assinaturas
+  platform: string | null
 }
 
 export interface Purchase extends PurchaseData {

@@ -29,6 +29,7 @@ class GameStatus(StrEnum):
 class ProposalKind(StrEnum):
     ADD_GAME = "add_game"
     UPDATE_GAME = "update_game"
+    ADD_PURCHASE = "add_purchase"
     SAVE_MEMORY = "save_memory"
 
 

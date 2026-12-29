@@ -87,6 +87,16 @@ def test_edit_cannot_retarget_another_game(client, db, propose, hades):
     assert (hades.rating, other.rating) == (8, None)
 
 
+def test_purchase_of_a_deleted_game_stays_pending(client, db, propose, hades):
+    payload = {"title": "Hades", "amount_cents": 719, "game_id": str(hades.id)}
+    proposal = propose("add_purchase", payload)
+    library.delete_game(db, hades.id)
+    assert confirm(client, proposal, {**payload, "game_id": None}).status_code == 404
+    db.refresh(proposal)
+    assert proposal.status == "pending"
+    assert client.get("/api/spending").json()["purchases"] == []
+
+
 def test_null_change_is_422(client, propose, hades):
     proposal = propose("update_game", update_payload(hades, rating=7))
     assert confirm(client, proposal, {"changes": {"status": None}}).status_code == 422

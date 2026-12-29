@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, useId, watch } from 'vue'
-import type { GameCreate } from '@/api/types'
+import type { AddGamePayload } from '@/api/types'
 import GameArt from '@/components/game/GameArt.vue'
 import PlatformField from '@/components/game/PlatformField.vue'
 import { statusLabel, STATUSES } from '@/lib/status'
+import ProposalPurchases from './ProposalPurchases.vue'
 
-const props = defineProps<{ payload: GameCreate; editable: boolean }>()
-const emit = defineEmits<{ change: [payload: GameCreate]; valid: [valid: boolean] }>()
+const props = defineProps<{ payload: AddGamePayload; editable: boolean }>()
+const emit = defineEmits<{ change: [payload: AddGamePayload]; valid: [valid: boolean] }>()
 
 const id = useId()
 const draft = reactive({ platform: props.payload.platform, status: props.payload.status })
@@ -46,6 +47,7 @@ watch(draft, ({ platform, status }) => {
         </div>
       </div>
       <p v-else class="muted">{{ payload.platform }} · {{ statusLabel(payload.status) }}</p>
+      <ProposalPurchases v-if="payload.purchases?.length" :purchases="payload.purchases" />
     </div>
   </div>
 </template>

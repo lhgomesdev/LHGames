@@ -25,7 +25,7 @@ defineProps<{ title: string; message: string; retry?: () => unknown }>()
 
 h2 {
   margin-bottom: 12px;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 750;
 }
 

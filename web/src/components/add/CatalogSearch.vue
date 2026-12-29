@@ -188,7 +188,6 @@ li {
   gap: 16px;
   min-height: 56px;
   padding: 8px 12px;
-  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -202,7 +201,6 @@ li[aria-selected='true'] {
   width: 48px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: 3px;
 }
 
 .title {

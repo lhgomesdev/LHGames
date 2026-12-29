@@ -176,7 +176,6 @@ header {
 .pending i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
   background: var(--accent);
   animation: pulse 1.2s ease-in-out infinite;
 }
@@ -192,7 +191,6 @@ header {
 .offline {
   margin-top: 24px;
   padding: 24px;
-  border-radius: 8px;
   background: var(--surface);
 }
 

@@ -35,9 +35,8 @@ onMounted(() => input.value?.focus())
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--surface-raised);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
 }
 
 .label {

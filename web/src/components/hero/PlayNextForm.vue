@@ -72,11 +72,8 @@ const { minutes, mood, moodDetails, asking, error, ask } = usePlayNext()
 
 <style scoped>
 h1 {
-  font-size: clamp(2.375rem, 5.4vw, 4.5rem);
-  font-weight: 850;
-  font-stretch: 118%;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-weight: 800;
 }
 
 .group {

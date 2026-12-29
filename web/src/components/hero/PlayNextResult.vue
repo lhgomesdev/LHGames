@@ -112,23 +112,20 @@ async function onAccept() {
 }
 
 h1 {
-  font-size: clamp(2.25rem, 5vw, 4.25rem);
-  font-weight: 850;
-  font-stretch: 112%;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .meta {
   margin-top: 14px;
-  color: #cfd2d6;
+  color: var(--text-muted);
 }
 
 .reason {
   max-width: 54ch;
   margin-top: 16px;
-  font-size: 1.125rem;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -168,7 +165,7 @@ h1 {
 
 .source {
   margin-top: 14px;
-  color: #cfd2d6;
+  color: var(--text-muted);
   font-size: 0.9375rem;
 }
 
@@ -204,7 +201,7 @@ h1 {
 }
 
 .change {
-  color: #cfd2d6;
+  color: var(--text-muted);
 }
 
 .change:hover {

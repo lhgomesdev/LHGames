@@ -131,14 +131,12 @@ async function save(cents: number | null) {
 .meter {
   height: 8px;
   overflow: hidden;
-  border-radius: 4px;
   background: color-mix(in srgb, var(--accent) 22%, var(--bg));
 }
 
 .meter span {
   display: block;
   height: 100%;
-  border-radius: 4px;
   background: var(--accent);
   transition: width 0.4s var(--ease-out);
 }

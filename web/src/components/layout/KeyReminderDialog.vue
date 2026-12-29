@@ -43,7 +43,7 @@ const date = expiresAt.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: '
 
 h2 {
   padding-right: 40px;
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 

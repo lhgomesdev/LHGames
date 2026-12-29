@@ -62,7 +62,6 @@ watch(draft, ({ platform, status }) => {
   width: 92px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: 4px;
 }
 
 .info {

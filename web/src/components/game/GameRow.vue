@@ -67,16 +67,24 @@ watch(() => props.games.length, measure, { flush: 'post' })
 <style scoped>
 h2 {
   padding-inline: var(--gutter);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 750;
-  letter-spacing: -0.01em;
 }
 
 .count {
   margin-left: 4px;
   color: var(--text-muted);
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 400;
+}
+
+h2::before {
+  color: var(--accent);
+  content: '= ' / '';
+}
+
+.count::before {
+  content: '// ' / '';
 }
 
 .viewport {
@@ -116,7 +124,7 @@ li {
   display: none;
   place-items: center;
   width: var(--gutter);
-  background: rgb(var(--bg-rgb) / 0.72);
+  background: rgb(var(--bg-rgb) / 0.85);
   opacity: 0;
   transition: opacity 0.2s;
 }

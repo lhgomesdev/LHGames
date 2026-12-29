@@ -56,7 +56,6 @@ button {
   place-items: center;
   gap: 4px;
   min-height: 58px;
-  border-radius: 10px;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 650;
@@ -98,7 +97,7 @@ button[aria-disabled='true'] {
 }
 
 button:hover:not([aria-disabled='true']) {
-  background: #2c3037;
+  background: var(--surface-raised);
 }
 
 button:active:not([aria-disabled='true']) {

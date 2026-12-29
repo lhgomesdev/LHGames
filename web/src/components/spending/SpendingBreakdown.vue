@@ -70,7 +70,6 @@ li {
   grid-column: 1 / -1;
   min-width: 3px;
   height: 6px;
-  border-radius: 0 3px 3px 0;
   background: var(--accent);
 }
 </style>

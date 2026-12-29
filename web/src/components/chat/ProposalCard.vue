@@ -83,7 +83,6 @@ async function resolve(action: () => Promise<void>) {
   width: min(100%, 520px);
   padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 8px;
   background: var(--surface);
 }
 

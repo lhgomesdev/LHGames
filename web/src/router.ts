@@ -70,5 +70,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
+  // A cor de cada tela fica em tokens.css.
+  document.documentElement.dataset.screen = String(to.name)
   document.title = to.meta.title ? `${to.meta.title} · LHGames` : 'LHGames'
 })

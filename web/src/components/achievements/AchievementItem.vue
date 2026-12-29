@@ -52,7 +52,6 @@ li {
 
 .highlighted {
   padding: 14px;
-  border-radius: var(--radius);
   background: var(--surface-raised);
 }
 
@@ -61,7 +60,6 @@ img,
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 4px;
 }
 
 .placeholder {

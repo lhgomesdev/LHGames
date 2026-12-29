@@ -40,7 +40,7 @@ const { state } = useServer()
 }
 
 .title {
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 

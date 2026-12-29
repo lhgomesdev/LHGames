@@ -62,7 +62,7 @@ dialog::backdrop {
 .panel {
   position: relative;
   margin-inline: auto;
-  border-radius: 10px;
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   animation: rise 0.28s var(--ease-out);
 }
@@ -103,7 +103,7 @@ dialog::backdrop {
 
   .panel {
     min-height: 100%;
-    border-radius: 0;
+    border: 0;
   }
 }
 </style>

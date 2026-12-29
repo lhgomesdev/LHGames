@@ -184,7 +184,6 @@ form {
   width: 84px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
 }
 
 .heading {
@@ -192,7 +191,7 @@ form {
 }
 
 h2 {
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 750;
   overflow-wrap: anywhere;
 }

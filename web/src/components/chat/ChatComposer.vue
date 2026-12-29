@@ -60,7 +60,7 @@ onMounted(fitHeight)
   bottom: var(--bottom-nav-height);
   margin-inline: -8px;
   padding: 12px 8px 20px;
-  background: linear-gradient(transparent, var(--bg) 20%);
+  background: var(--bg);
 }
 
 .box {
@@ -72,7 +72,6 @@ textarea {
   min-height: 54px;
   max-height: 200px;
   padding: 14px 60px 14px 16px;
-  border-radius: 10px;
   background: var(--surface);
   resize: none;
 }
@@ -85,7 +84,6 @@ textarea {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
   background: var(--accent);
   color: var(--accent-ink);
 }

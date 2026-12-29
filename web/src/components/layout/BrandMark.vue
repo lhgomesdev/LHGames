@@ -6,26 +6,19 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 1.1875rem;
+  gap: 6px;
+  font-size: 1.125rem;
+  font-weight: 800;
   line-height: 1;
 }
 
 b {
-  padding: 5px 6px 4px;
-  border-radius: 3px;
+  padding: 5px 6px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 900;
-  font-stretch: 125%;
-  letter-spacing: -0.03em;
 }
 
 i {
   font-style: normal;
-  font-weight: 800;
-  font-stretch: 70%;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
 }
 </style>

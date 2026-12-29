@@ -140,7 +140,6 @@ h3 {
   height: 6px;
   margin-top: 12px;
   overflow: hidden;
-  border-radius: 3px;
   background: var(--line);
 }
 

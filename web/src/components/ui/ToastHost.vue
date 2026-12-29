@@ -60,10 +60,8 @@ function runAction(toast: Toast) {
   gap: 12px;
   max-width: 520px;
   padding: 6px 6px 6px 18px;
-  border-radius: 8px;
   background: var(--text);
   color: var(--bg);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
   font-weight: 550;
   line-height: 1.35;
   pointer-events: auto;

@@ -52,8 +52,8 @@ function dismiss() {
   gap: 24px;
   margin: 0 var(--gutter) 28px;
   padding: 16px 12px 16px 28px;
-  border-radius: 12px;
-  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
 }
 
 .covers {
@@ -65,8 +65,7 @@ function dismiss() {
   position: relative;
   width: 60px;
   aspect-ratio: 3 / 4;
-  border-radius: 5px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  border: 1px solid var(--line-strong);
 }
 
 .covers > div {
@@ -97,7 +96,7 @@ h2 {
 
 p {
   margin-top: 6px;
-  color: #c3c7cd;
+  color: var(--text-muted);
 }
 
 .icon-btn:hover:not(:disabled) {

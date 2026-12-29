@@ -38,8 +38,8 @@ p {
   justify-self: end;
   max-width: 82%;
   padding: 10px 16px;
-  border-radius: 14px 14px 3px;
-  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 @keyframes appear {

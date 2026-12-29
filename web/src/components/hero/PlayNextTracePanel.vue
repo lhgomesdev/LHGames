@@ -92,7 +92,6 @@ const warning = computed(() => {
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
   background: rgb(var(--bg-rgb) / 0.8);
 }
 

@@ -172,7 +172,6 @@ strong {
   flex: 1;
   align-items: flex-end;
   justify-content: center;
-  border-radius: 4px 4px 0 0;
 }
 
 .column.active {
@@ -182,7 +181,6 @@ strong {
 .bar {
   width: min(24px, 100% - 4px);
   min-height: 3px;
-  border-radius: 4px 4px 0 0;
   background: var(--accent);
 }
 
@@ -267,7 +265,7 @@ tr > :last-child {
   }
 
   .months {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 }
 </style>

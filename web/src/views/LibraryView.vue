@@ -9,7 +9,8 @@ import { useAddGame } from '@/composables/useAddGame'
 import { useLibrary } from '@/composables/useLibrary'
 import { useRateDeck } from '@/composables/useRateDeck'
 import { useSteamImport } from '@/composables/useSteamImport'
-import { formatHours, formatNumber, normalize } from '@/lib/format'
+import { normalize } from '@/lib/format'
+import { libraryStats } from '@/lib/libraryStats'
 import { hoursToBeat, isGameStatus, STATUSES } from '@/lib/status'
 
 const byTitle = (a: Game, b: Game) => a.title.localeCompare(b.title, 'pt-BR')
@@ -63,22 +64,7 @@ const visible = computed(() => {
     .sort(SORTS[sort.value].compare)
 })
 
-const stats = computed(() => {
-  const played = games.value.reduce((total, game) => total + game.hours_played, 0)
-  const backlog = games.value
-    .filter((game) => game.status === 'backlog')
-    .reduce((total, game) => total + (game.hours_to_beat ?? 0), 0)
-  const ratings = games.value.flatMap((game) => game.rating ?? [])
-  const average = ratings.reduce((total, rating) => total + rating, 0) / ratings.length
-  return [
-    `${games.value.length} ${games.value.length === 1 ? 'jogo' : 'jogos'}`,
-    `${formatHours(played)} jogadas`,
-    backlog > 0 && `${formatHours(backlog)} de backlog`,
-    ratings.length > 0 && `média de ${formatNumber(Math.round(average * 5) / 10)} estrelas`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-})
+const stats = computed(() => libraryStats(games.value).join(' · '))
 
 function filterBy(value: GameStatus | null) {
   void router.replace({ query: value ? { status: value } : {} })

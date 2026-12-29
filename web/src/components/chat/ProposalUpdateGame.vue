@@ -78,7 +78,6 @@ const changes = computed(() => {
   width: 72px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: 4px;
 }
 
 .info {

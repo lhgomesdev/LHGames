@@ -65,7 +65,7 @@ function onSaved(game: Game) {
 h2 {
   margin-bottom: 20px;
   padding-right: 48px;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 750;
 }
 .steam {

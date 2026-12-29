@@ -51,7 +51,6 @@ li {
   align-items: center;
   gap: 12px;
   padding: 4px 12px;
-  border-radius: var(--radius);
   content-visibility: auto;
   contain-intrinsic-height: auto 72px;
 }
@@ -83,7 +82,6 @@ input {
   width: 42px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: 3px;
 }
 
 .text {

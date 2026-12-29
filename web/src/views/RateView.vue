@@ -243,7 +243,6 @@ header {
 h1 {
   font-size: 1.25rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
 }
 
 header p {
@@ -255,7 +254,6 @@ header p {
   grid-column: 1 / -1;
   height: 3px;
   overflow: hidden;
-  border-radius: 2px;
   background: var(--surface-raised);
 }
 
@@ -291,7 +289,6 @@ header p {
   gap: 6px;
   min-height: 44px;
   padding-inline: 8px;
-  border-radius: var(--radius);
   color: var(--text-muted);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -320,7 +317,6 @@ header p {
   flex: 1;
   width: min(100%, 360px);
   margin-inline: auto;
-  border-radius: 12px;
 }
 
 .controls-skeleton {

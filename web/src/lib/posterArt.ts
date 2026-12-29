@@ -2,11 +2,12 @@
  * Pôster gerado para jogos sem capa. Tudo sai do título: o mesmo jogo tem sempre a mesma arte.
  */
 
+import { CHAR_WIDTH } from './ascii'
+
 interface Palette {
   bg: string
   a: string
   b: string
-  ink: string
 }
 
 interface Shape {
@@ -19,38 +20,23 @@ interface Shape {
 type Random = () => number
 type Motif = (w: number, h: number, random: Random) => Shape[]
 
-interface Typeface {
-  stretch: string
-  weight: number
-  uppercase: boolean
-  /** Largura média de um caractere, em em, para estimar as quebras de linha. */
-  charWidth: number
-}
-
 const PALETTES: Palette[] = [
-  { bg: '#12343b', a: '#e1b382', b: '#c86b4a', ink: '#f6ebdc' },
-  { bg: '#c8421a', a: '#f7c548', b: '#3a1410', ink: '#fff6e6' },
-  { bg: '#1b2a4a', a: '#f2545b', b: '#f5dfbb', ink: '#f5dfbb' },
-  { bg: '#e6dac1', a: '#1f5c4d', b: '#d9772b', ink: '#18231f' },
-  { bg: '#24382a', a: '#b9d18a', b: '#e9774f', ink: '#eef5dc' },
-  { bg: '#efb32c', a: '#1d1a16', b: '#c9402b', ink: '#1d1a16' },
-  { bg: '#0f4c5c', a: '#e36414', b: '#f6c177', ink: '#fff1de' },
-  { bg: '#561a2a', a: '#e59a8f', b: '#f3d9c9', ink: '#fbe9df' },
-  { bg: '#26282d', a: '#7fb7be', b: '#e8e4d9', ink: '#e8e4d9' },
-  { bg: '#a3c7be', a: '#1f444b', b: '#f6f1dd', ink: '#11292d' },
-  { bg: '#a83244', a: '#fcb9a0', b: '#3f101d', ink: '#ffeee6' },
-  { bg: '#111a2e', a: '#fca311', b: '#5b7db1', ink: '#f2f4f8' },
-  { bg: '#ee8a68', a: '#23395b', b: '#fbe3c8', ink: '#1b2740' },
-  { bg: '#3f5f8a', a: '#f4d35e', b: '#12233d', ink: '#fdf6dc' },
-  { bg: '#f2efe6', a: '#d63f2e', b: '#1c1c1e', ink: '#1c1c1e' },
-  { bg: '#0d5c46', a: '#f3b7c0', b: '#f0e3c2', ink: '#f8ecd4' },
-]
-
-const CONDENSED: Typeface = { stretch: '62%', weight: 900, uppercase: true, charWidth: 0.5 }
-const TYPEFACES: Typeface[] = [
-  CONDENSED,
-  { stretch: '125%', weight: 800, uppercase: false, charWidth: 0.74 },
-  { stretch: '100%', weight: 750, uppercase: false, charWidth: 0.6 },
+  { bg: '#12343b', a: '#e1b382', b: '#c86b4a' },
+  { bg: '#c8421a', a: '#f7c548', b: '#3a1410' },
+  { bg: '#1b2a4a', a: '#f2545b', b: '#f5dfbb' },
+  { bg: '#e6dac1', a: '#1f5c4d', b: '#d9772b' },
+  { bg: '#24382a', a: '#b9d18a', b: '#e9774f' },
+  { bg: '#efb32c', a: '#1d1a16', b: '#c9402b' },
+  { bg: '#0f4c5c', a: '#e36414', b: '#f6c177' },
+  { bg: '#561a2a', a: '#e59a8f', b: '#f3d9c9' },
+  { bg: '#26282d', a: '#7fb7be', b: '#e8e4d9' },
+  { bg: '#a3c7be', a: '#1f444b', b: '#f6f1dd' },
+  { bg: '#a83244', a: '#fcb9a0', b: '#3f101d' },
+  { bg: '#111a2e', a: '#fca311', b: '#5b7db1' },
+  { bg: '#ee8a68', a: '#23395b', b: '#fbe3c8' },
+  { bg: '#3f5f8a', a: '#f4d35e', b: '#12233d' },
+  { bg: '#f2efe6', a: '#d63f2e', b: '#1c1c1e' },
+  { bg: '#0d5c46', a: '#f3b7c0', b: '#f0e3c2' },
 ]
 
 const circle = (x: number, y: number, r: number) =>
@@ -240,11 +226,11 @@ const TITLE_HEIGHT = 46
 const MIN_TITLE_SIZE = 7
 
 /** Maior corpo em que o título cabe na faixa sem quebrar palavra. */
-function fitTitle(title: string, typeface: Typeface): number {
+function fitTitle(title: string): number {
   const words = title.split(/\s+/)
   const longest = Math.max(...words.map((word) => word.length))
   for (let size = 25; size > MIN_TITLE_SIZE; size -= 0.5) {
-    const charsPerLine = Math.floor(TITLE_WIDTH / (size * typeface.charWidth))
+    const charsPerLine = Math.floor(TITLE_WIDTH / (size * CHAR_WIDTH))
     if (longest <= charsPerLine && countLines(words, charsPerLine) * size <= TITLE_HEIGHT) {
       return size
     }
@@ -257,19 +243,11 @@ export function createPoster(title: string) {
   const palette = pick(PALETTES, random)
   const motif = pick(MOTIFS, random)
   const titleOnTop = random() > 0.6
-  let typeface = pick(TYPEFACES, random)
-  let titleSize = fitTitle(title, typeface)
-  // Título comprido em letra larga fica miúdo: a condensada resolve.
-  if (titleSize < 13) {
-    typeface = CONDENSED
-    titleSize = fitTitle(title, typeface)
-  }
 
   return {
     palette,
     titleOnTop,
-    typeface,
-    titleSize,
+    titleSize: fitTitle(title),
     // Sequência própria, para a versão larga e a vertical partirem do mesmo sorteio.
     draw: (width: number, height: number) => motif(width, height, createRandom(`${title}:arte`)),
   }

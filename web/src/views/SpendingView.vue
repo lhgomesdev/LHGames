@@ -214,7 +214,6 @@ void ensureLibraryLoaded()
 .total {
   font-size: clamp(2.25rem, 6vw, 3.5rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -237,7 +236,7 @@ void ensureLibraryLoaded()
 }
 
 .month strong {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 750;
 }
 

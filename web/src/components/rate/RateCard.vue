@@ -76,10 +76,8 @@ const hours = computed(() => {
   position: relative;
   height: 100%;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 12px;
+  border: 1px solid var(--line-strong);
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   cursor: grab;
   touch-action: none;
   transform-origin: bottom;
@@ -109,12 +107,9 @@ const hours = computed(() => {
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 72px 16px 14px;
-  background: linear-gradient(
-    transparent,
-    rgb(var(--bg-rgb) / 0.82) 45%,
-    rgb(var(--bg-rgb) / 0.95)
-  );
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line-strong);
+  background: rgb(var(--bg-rgb) / 0.92);
   font-size: 0.9375rem;
   line-height: 1.35;
   transition: opacity 0.2s;
@@ -126,7 +121,6 @@ const hours = computed(() => {
 }
 
 .generated .info {
-  padding-top: 12px;
   background: var(--surface);
 }
 
@@ -134,9 +128,8 @@ h2 {
   display: -webkit-box;
   margin-bottom: 5px;
   overflow: hidden;
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 800;
-  letter-spacing: -0.015em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -147,7 +140,7 @@ h2 {
 
 .info p {
   overflow: hidden;
-  color: #d3d6da;
+  color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -167,7 +160,6 @@ h2 {
   display: grid;
   place-items: center;
   padding-inline: 18px;
-  border-radius: inherit;
   background: rgb(var(--bg-rgb) / 0.35);
   box-shadow: inset 0 0 0 4px var(--tone);
 }
@@ -203,13 +195,10 @@ h2 {
   gap: 4px;
   margin-bottom: 25%;
   padding: 12px 20px;
-  border-radius: 10px;
   background: var(--tone);
   color: var(--ink);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 850;
-  font-stretch: 112%;
-  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 </style>

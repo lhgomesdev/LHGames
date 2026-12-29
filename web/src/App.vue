@@ -5,6 +5,7 @@ import AddGameModal from '@/components/add/AddGameModal.vue'
 import GameDetailsModal from '@/components/game/GameDetailsModal.vue'
 import AppNav from '@/components/layout/AppNav.vue'
 import KeyReminderDialog from '@/components/layout/KeyReminderDialog.vue'
+import StatusBar from '@/components/layout/StatusBar.vue'
 import ServerStatus from '@/components/layout/ServerStatus.vue'
 import SteamImportModal from '@/components/steam/SteamImportModal.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
@@ -64,6 +65,7 @@ watch(session, (current) => {
       Demonstração com dados fictícios. Recarregar a página desfaz as mudanças.
     </p>
   </main>
+  <StatusBar v-if="isApp" />
   <ServerStatus v-if="isDown" :slim="!isApp" />
   <template v-if="isDialogOpen">
     <KeyReminderDialog v-if="isReminderOpen" />
@@ -95,7 +97,6 @@ main.app {
   top: 12px;
   left: 12px;
   padding: 10px 16px;
-  border-radius: var(--radius);
   background: var(--text);
   color: var(--bg);
   font-weight: 650;

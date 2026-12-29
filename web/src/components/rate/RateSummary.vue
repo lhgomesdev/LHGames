@@ -134,7 +134,6 @@ h1:focus {
 
 .bar {
   min-height: 3px;
-  border-radius: 3px 3px 0 0;
   background: var(--accent);
   animation: grow 0.5s var(--ease-out) both;
   transform-origin: bottom;
@@ -180,7 +179,6 @@ h2 {
 .cover {
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
 }
 
 .favorites p {

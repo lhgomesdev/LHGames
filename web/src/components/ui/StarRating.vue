@@ -176,7 +176,6 @@ function onKeydown(event: KeyboardEvent, rating: number) {
 }
 
 .halves button {
-  border-radius: 4px;
   touch-action: none;
 }
 

@@ -89,13 +89,11 @@ async function submit() {
   grid-auto-rows: max-content;
   gap: 12px;
   opacity: 0.22;
-  rotate: -6deg;
 }
 
 .wall > * {
   height: auto;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
 }
 
 form {
@@ -104,13 +102,13 @@ form {
   gap: 20px;
   width: min(100%, 400px);
   padding: 36px 32px;
-  border-radius: 10px;
-  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
 }
 
 h1 {
   margin-bottom: 8px;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .btn {

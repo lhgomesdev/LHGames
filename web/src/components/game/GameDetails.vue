@@ -12,6 +12,7 @@ import { useSpending } from '@/composables/useSpending'
 import { useToasts } from '@/composables/useToasts'
 import { formatDate, formatHours, formatNumber } from '@/lib/format'
 import { hoursToBeat } from '@/lib/status'
+import AsciiArt from './AsciiArt.vue'
 import GameArt from './GameArt.vue'
 import NotesField from './NotesField.vue'
 import PlatformField from './PlatformField.vue'
@@ -73,12 +74,7 @@ async function remove() {
 
 <template>
   <div class="backdrop">
-    <GameArt
-      :title="game.title"
-      :cover-url="game.cover_url"
-      :backdrop-url="game.backdrop_url"
-      variant="wide"
-    />
+    <AsciiArt :title="game.title" :src="game.backdrop_url ?? game.cover_url" :columns="110" />
   </div>
 
   <div class="content">
@@ -184,16 +180,10 @@ async function remove() {
 <style scoped>
 .backdrop {
   position: relative;
-  height: clamp(200px, 44vh, 400px);
-  overflow: hidden;
-  border-radius: 10px 10px 0 0;
-}
-
-.backdrop::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 35%, var(--surface));
-  content: '';
+  height: clamp(180px, 34vh, 300px);
+  color: var(--accent);
+  opacity: 0.35;
+  mask: linear-gradient(black 35%, transparent);
 }
 
 .content {
@@ -215,8 +205,7 @@ header {
   width: clamp(96px, 20vw, 150px);
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  border: 2px solid var(--accent);
 }
 
 .heading {
@@ -224,10 +213,8 @@ header {
 }
 
 h2 {
-  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
   font-weight: 800;
-  font-stretch: 110%;
-  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
@@ -301,9 +288,6 @@ footer > .btn {
 }
 
 @media (max-width: 767px) {
-  .backdrop {
-    border-radius: 0;
-  }
 
   header {
     gap: 16px;

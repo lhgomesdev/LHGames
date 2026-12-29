@@ -126,7 +126,6 @@ ol {
   gap: 16px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
   list-style: none;
 }
 

@@ -122,11 +122,8 @@ const isComplete = computed(() => {
 .frame {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
   container-type: inline-size;
-  transition:
-    scale 0.28s var(--ease-out),
-    box-shadow 0.28s;
 }
 
 .poster .frame {
@@ -142,7 +139,6 @@ const isComplete = computed(() => {
   z-index: 1;
   inset: 0;
   width: 100%;
-  border-radius: inherit;
 }
 
 .open:focus-visible {
@@ -158,7 +154,6 @@ const isComplete = computed(() => {
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
   background: rgb(var(--bg-rgb) / 0.78);
   color: var(--accent);
 }
@@ -174,8 +169,9 @@ const isComplete = computed(() => {
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 56px 10px 10px;
-  background: linear-gradient(transparent, rgb(var(--bg-rgb) / 0.86) 42%, rgb(var(--bg-rgb) / 0.96));
+  padding: 10px;
+  border-top: 1px solid var(--accent);
+  background: rgb(var(--bg-rgb) / 0.92);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -202,7 +198,7 @@ const isComplete = computed(() => {
 }
 
 .overlay .meta {
-  color: #cfd2d6;
+  color: var(--text-muted);
 }
 
 .actions {
@@ -218,8 +214,8 @@ const isComplete = computed(() => {
   gap: 5px;
   min-width: 36px;
   height: 36px;
-  border-radius: 18px;
-  background: #3a3f47;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -230,7 +226,7 @@ const isComplete = computed(() => {
 }
 
 .quick:hover {
-  background: #505660;
+  background: var(--surface-raised);
 }
 
 .quick--main {
@@ -250,31 +246,18 @@ const isComplete = computed(() => {
 
 /* No toque não existe hover: tocar no cartão abre os detalhes, que têm as mesmas ações. */
 @media (hover: hover) {
-  .card:hover {
-    position: relative;
-    z-index: 3;
-  }
-
   .card:hover .frame {
-    box-shadow: 0 18px 40px rgb(0 0 0 / 0.65);
-    scale: 1.1;
-    transition-delay: 0.12s;
+    border-color: var(--accent);
   }
 
   .card:hover .overlay {
     opacity: 1;
     pointer-events: auto;
-    transition-delay: 0.12s;
-  }
-
-  .wide:hover .caption {
-    opacity: 0;
   }
 }
 
 .caption {
   margin-top: 10px;
-  transition: opacity 0.15s;
 }
 
 .caption .title {
@@ -287,7 +270,6 @@ const isComplete = computed(() => {
   height: 3px;
   margin-bottom: 10px;
   overflow: hidden;
-  border-radius: 2px;
   background: var(--line);
 }
 

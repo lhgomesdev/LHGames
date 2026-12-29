@@ -212,7 +212,7 @@ void load()
 h2 {
   margin-bottom: 20px;
   padding-right: 48px;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 750;
 }
 
@@ -288,7 +288,6 @@ footer {
   gap: 16px;
   padding: 12px clamp(16px, 4vw, 32px) calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  border-radius: 0 0 10px 10px;
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
@@ -322,7 +321,6 @@ footer .btn {
 
   footer {
     bottom: 0;
-    border-radius: 0;
   }
 }
 </style>

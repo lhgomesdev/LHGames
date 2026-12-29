@@ -27,7 +27,6 @@ const OPTIONS = STATUSES.filter(({ value }) => value !== 'wishlist')
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   border: 1px solid var(--line);
-  border-radius: 10px;
 }
 
 button {
@@ -36,9 +35,8 @@ button {
   place-items: center;
   gap: 3px;
   min-height: 46px;
-  border-radius: 9px;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.1;
   transition:

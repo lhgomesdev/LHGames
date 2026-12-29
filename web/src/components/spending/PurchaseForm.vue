@@ -205,7 +205,6 @@ form {
   gap: 18px;
   width: 100%;
   padding: 20px;
-  border-radius: 10px;
   background: var(--surface-raised);
 }
 

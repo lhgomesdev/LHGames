@@ -18,7 +18,6 @@ pre {
   max-height: 260px;
   padding: 12px;
   overflow: auto;
-  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font-size: 0.8125rem;

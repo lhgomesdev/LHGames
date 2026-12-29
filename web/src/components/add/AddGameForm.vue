@@ -170,7 +170,6 @@ form {
   width: 120px;
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius);
 }
 
 .about {

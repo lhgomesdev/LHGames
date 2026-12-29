@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Brain, House, LayoutGrid, LogOut, MessageCircle, Plus, Wallet } from '@lucide/vue'
-import { onMounted, onUnmounted, ref } from 'vue'
 import { useAddGame } from '@/composables/useAddGame'
 import { authEnabled, useAuth } from '@/composables/useAuth'
 import BrandMark from './BrandMark.vue'
@@ -15,15 +14,10 @@ const SPENDING = { to: '/gastos', label: 'Gastos' }
 
 const { openAddGame } = useAddGame()
 const { signOut } = useAuth()
-
-const scrolled = ref(false)
-const onScroll = () => (scrolled.value = window.scrollY > 12)
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <header class="top" :class="{ scrolled }">
+  <header class="top">
     <RouterLink to="/" class="home"><BrandMark /></RouterLink>
     <nav class="links" aria-label="Principal">
       <RouterLink v-for="link in [...LINKS, SPENDING]" :key="link.to" :to="link.to">
@@ -74,12 +68,8 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   gap: 8px;
   height: var(--nav-height);
   padding-inline: var(--gutter);
-  background: linear-gradient(rgb(var(--bg-rgb) / 0.8), transparent);
-  transition: background-color 0.25s;
-}
-
-.top.scrolled {
-  background-color: var(--bg);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .home {
@@ -97,7 +87,8 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   align-items: center;
   height: 44px;
   padding-inline: 12px;
-  color: #d3d6da;
+  border: 1px solid transparent;
+  color: var(--text-muted);
   font-weight: 550;
   text-decoration: none;
   transition: color 0.15s;
@@ -108,6 +99,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 }
 
 .links .router-link-exact-active {
+  border-color: var(--line-strong);
   color: var(--text);
   font-weight: 750;
 }
@@ -175,7 +167,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
     justify-content: center;
     gap: 4px;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     text-decoration: none;
   }
@@ -199,7 +191,6 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
   .plus {
     padding: 1px 10px;
-    border-radius: 12px;
     background: var(--text);
     color: var(--bg);
   }

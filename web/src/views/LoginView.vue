@@ -17,6 +17,7 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const submitting = ref(false)
+const year = new Date().getFullYear()
 
 async function submit() {
   submitting.value = true
@@ -68,6 +69,7 @@ async function submit() {
         {{ submitting ? 'Entrando…' : 'Entrar' }}
       </button>
     </form>
+    <p class="copyright">© {{ year }} Luiz Henrique Gomes</p>
   </div>
 </template>
 
@@ -109,6 +111,15 @@ form {
 h1 {
   margin-bottom: 8px;
   font-size: 1.25rem;
+}
+
+.copyright {
+  position: absolute;
+  bottom: 8px;
+  padding: 2px 8px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
 }
 
 .btn {

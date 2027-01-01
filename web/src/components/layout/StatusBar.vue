@@ -15,6 +15,8 @@ const services = computed(() => [
   `steam: ${health.value ? (hasSteam.value ? 'on' : 'off') : '?'}`,
 ])
 
+const year = new Date().getFullYear()
+
 void ensureLoaded()
 </script>
 
@@ -24,6 +26,7 @@ void ensureLoaded()
     <span v-for="(service, index) in services" :key="service" :class="{ first: index === 0 }">
       {{ service }}
     </span>
+    <span>© {{ year }}</span>
   </footer>
 </template>
 
